@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HANARE — Team Dashboard (Góc nhìn TL)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#108ee9',
+              hover: '#36a3f7',
+              active: '#0b75c4',
+              bg: '#edf7ff',
+              tint: '#f7fbff',
+              border: '#91d5ff',
+            },
+            canvas: '#f5f7fa',
+            line: '#e8e8e8',
+            ink: {
+              DEFAULT: '#262626',
+              secondary: '#595959',
+              muted: '#8c8c8c',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* Clean Ant-style tooltip opening to the left so right-edge icons are never clipped */
+    .ant-tip-left { position: relative; }
+    .ant-tip-left::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      right: calc(100% + 8px);
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0, 0, 0, 0.85);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1.3;
+      padding: 5px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 60;
+    }
+    .ant-tip-left:hover::after, .ant-tip-left:focus-visible::after { opacity: 1; }
+  </style>
+</head>
+<body class="bg-canvas text-ink antialiased overflow-x-hidden">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Top Header (390x844) -->
+    <header class="lg:hidden sticky top-0 z-30 h-14 bg-white border-b border-line px-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="mobile-menu-btn" type="button" aria-label="Mở menu điều hướng" class="p-1.5 -ml-1.5 rounded-[4px] text-ink-secondary hover:text-brand hover:bg-brand-bg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+          </svg>
+        </button>
+        <span class="w-6 h-6 rounded-[4px] bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">H</span>
+        <span class="text-sm font-semibold text-ink truncate">HANARE · Đồ án ITSS</span>
+      </div>
+      <span class="px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-brand-bg text-brand border border-brand-border shrink-0">TL</span>
+    </header>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="mobile-backdrop" class="hidden fixed inset-0 z-30 bg-black/30 lg:hidden"></div>
+
+    <!-- Clean White NG-ZORRO Sidebar (Exactly 5 Navigation Items) -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 lg:z-10 h-screen w-[236px] bg-white border-r border-line flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div>
+        <div class="h-14 px-4 border-b border-line flex items-center justify-between gap-2">
+          <button type="button" class="flex items-center gap-2.5 min-w-0 text-left group">
+            <span class="w-7 h-7 rounded-[4px] bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">H</span>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-ink truncate group-hover:text-brand transition-colors">HANARE · ITSS</p>
+              <p class="text-[11px] text-ink-muted truncate">Kỳ 2026.1 · 6 thành viên</p>
+            </div>
+          </button>
+          <span class="px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded-[4px] bg-brand text-white shrink-0">TL</span>
+        </div>
+
+        <nav aria-label="Điều hướng chính" class="py-3 space-y-0.5">
+          <a href="./team-dashboard-tl.html" aria-current="page" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium bg-brand-bg text-brand border-r-[3px] border-brand">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+              </svg>
+              Team Dashboard
+            </span>
+          </a>
+
+          <a href="./my-tasks-drawer.html" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium text-ink-secondary hover:text-brand hover:bg-brand-tint transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              My Tasks
+            </span>
+            <span class="text-xs text-ink-muted tabular-nums">3</span>
+          </a>
+
+          <a href="#support-workspace" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium text-ink-secondary hover:text-brand hover:bg-brand-tint transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+              </svg>
+              Support Workspace
+            </span>
+            <span class="px-1.5 py-0.5 text-[11px] font-medium rounded-[4px] bg-amber-50 text-amber-700 border border-amber-200 tabular-nums">2</span>
+          </a>
+
+          <a href="#contributions" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium text-ink-secondary hover:text-brand hover:bg-brand-tint transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+              My Contributions
+            </span>
+          </a>
+
+          <a href="#members" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium text-ink-secondary hover:text-brand hover:bg-brand-tint transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+              </svg>
+              Members
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-3 border-t border-line">
+        <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-[4px]">
+          <div class="w-8 h-8 rounded-full bg-brand-bg text-brand border border-brand-border text-xs font-semibold flex items-center justify-center shrink-0">MA</div>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-ink truncate">Nguyễn Minh Anh</p>
+            <p class="text-[11px] text-ink-muted truncate">Trưởng nhóm (TL)</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content: Balanced Proportions, Calm White Surfaces, #108ee9 Accents -->
+    <main class="flex-1 min-w-0 flex flex-col">
+      <div class="w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-7 py-6 space-y-5 flex-1 flex flex-col">
+
+        <!-- Page Title Row -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="text-xl font-semibold tracking-tight text-ink">Team Dashboard</h1>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] text-xs font-medium bg-brand-bg text-brand border border-brand-border tabular-nums">
+                <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
+                Checkpoint Tuần 4 · Chốt 14/12 · 23:59
+              </span>
+            </div>
+            <p class="text-xs text-ink-secondary mt-1">Tiến độ nhóm chỉ tính task đã TL nghiệm thu DONE · Nhắc chung trước 6 giờ.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="inline-flex items-center gap-1.5 px-3 h-8 rounded-[4px] text-xs font-medium bg-white text-ink border border-[#d9d9d9] hover:border-brand hover:text-brand transition-colors">
+              Duyệt kế hoạch
+              <span class="px-1.5 py-0.2 rounded-[4px] bg-amber-50 text-amber-700 border border-amber-200 text-[11px] tabular-nums">2</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-1.5 px-3.5 h-8 rounded-[4px] text-xs font-medium bg-brand text-white hover:bg-brand-hover active:bg-brand-active transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Lịch Checkpoint
+            </button>
+          </div>
+        </div>
+
+        <!-- Single Compact KPI Strip (Progress Bar + 3 Core Numbers, White Surface) -->
+        <section class="bg-white rounded-[6px] border border-line px-5 py-4">
+          <div class="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-8">
+            <!-- Left: Overall Progress Bar -->
+            <div class="flex-1 min-w-0 space-y-2">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-xs font-semibold text-ink-secondary">Tiến độ chung kỳ tuần 4</span>
+                <span class="text-sm font-semibold text-ink tabular-nums">
+                  58% <span class="text-xs font-normal text-ink-muted">(7/12 task đã nghiệm thu DONE)</span>
+                </span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-[#f0f2f5] overflow-hidden flex">
+                <div class="h-full bg-brand" style="width: 58%" title="Đã nghiệm thu DONE: 7"></div>
+                <div class="h-full bg-[#91d5ff]" style="width: 17%" title="Chờ TL duyệt: 2"></div>
+              </div>
+            </div>
+
+            <!-- Right: 3 Clean Divided KPI Metrics -->
+            <div class="grid grid-cols-3 divide-x divide-line lg:w-[370px] shrink-0 tabular-nums">
+              <div class="pr-4 lg:px-4">
+                <div class="flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                  <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                  <span>Quá hạn</span>
+                </div>
+                <p class="text-lg font-bold text-rose-700 leading-tight mt-0.5">2</p>
+              </div>
+              <div class="px-4">
+                <div class="flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                  <span>Cần hỗ trợ</span>
+                </div>
+                <p class="text-lg font-bold text-amber-700 leading-tight mt-0.5">3</p>
+              </div>
+              <div class="pl-4">
+                <div class="flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                  <span class="w-2 h-2 rounded-full bg-brand"></span>
+                  <span>Chờ TL duyệt</span>
+                </div>
+                <p class="text-lg font-bold text-brand leading-tight mt-0.5">3</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Restrained Member Strip: Clean White Cards + 3px Left Accent / Small Dot + #108ee9 Active Border -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-ink">Thành viên nhóm <span class="text-ink-muted font-normal tabular-nums">(5)</span></h2>
+            <span class="text-xs text-ink-muted">Chọn thành viên để xem toàn bộ task ưu tiên</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="member-grid">
+            <!-- Member 1: Red Risk Indicator (Selected -> #108ee9 border) -->
+            <button type="button" data-member="bao" class="member-card relative text-left rounded-[6px] pl-4 pr-3.5 py-3 bg-brand-tint border border-brand ring-1 ring-brand/20 transition-all overflow-hidden">
+              <span class="absolute left-0 top-0 bottom-0 w-[3px] bg-rose-500" aria-hidden="true"></span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-white text-ink border border-line text-[11px] font-semibold flex items-center justify-center shrink-0">QB</span>
+                <span class="text-sm font-semibold text-ink truncate">Trần Quốc Bảo</span>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1.5 font-medium text-rose-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                  Nguy cơ cao
+                </span>
+                <span class="text-ink-muted tabular-nums">2 trễ · 2 giúp</span>
+              </div>
+            </button>
+
+            <!-- Member 2: Amber Risk Indicator (Missing report separated) -->
+            <button type="button" data-member="ha" class="member-card relative text-left rounded-[6px] pl-4 pr-3.5 py-3 bg-white border border-line hover:border-brand/60 transition-all overflow-hidden">
+              <span class="absolute left-0 top-0 bottom-0 w-[3px] bg-amber-500" aria-hidden="true"></span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-[#f5f7fa] text-ink border border-line text-[11px] font-semibold flex items-center justify-center shrink-0">TH</span>
+                <span class="text-sm font-semibold text-ink truncate">Lê Thu Hà</span>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1.5 font-medium text-amber-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  Thiếu báo cáo
+                </span>
+                <span class="text-ink-muted tabular-nums">1 sửa · 1 duyệt</span>
+              </div>
+            </button>
+
+            <!-- Member 3: Amber Risk Indicator -->
+            <button type="button" data-member="huy" class="member-card relative text-left rounded-[6px] pl-4 pr-3.5 py-3 bg-white border border-line hover:border-brand/60 transition-all overflow-hidden">
+              <span class="absolute left-0 top-0 bottom-0 w-[3px] bg-amber-500" aria-hidden="true"></span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-[#f5f7fa] text-ink border border-line text-[11px] font-semibold flex items-center justify-center shrink-0">DH</span>
+                <span class="text-sm font-semibold text-ink truncate">Phạm Đức Huy</span>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1.5 font-medium text-amber-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  Cần chú ý
+                </span>
+                <span class="text-ink-muted tabular-nums">1 giúp · 1 thay</span>
+              </div>
+            </button>
+
+            <!-- Member 4: Emerald Stable Indicator -->
+            <button type="button" data-member="linh" class="member-card relative text-left rounded-[6px] pl-4 pr-3.5 py-3 bg-white border border-line hover:border-brand/60 transition-all overflow-hidden">
+              <span class="absolute left-0 top-0 bottom-0 w-[3px] bg-emerald-500" aria-hidden="true"></span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-[#f5f7fa] text-ink border border-line text-[11px] font-semibold flex items-center justify-center shrink-0">NL</span>
+                <span class="text-sm font-semibold text-ink truncate">Vũ Ngọc Linh</span>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Ổn định
+                </span>
+                <span class="text-ink-muted tabular-nums">3/3 DONE</span>
+              </div>
+            </button>
+
+            <!-- Member 5: Emerald Stable Indicator -->
+            <button type="button" data-member="nam" class="member-card relative text-left rounded-[6px] pl-4 pr-3.5 py-3 bg-white border border-line hover:border-brand/60 transition-all overflow-hidden">
+              <span class="absolute left-0 top-0 bottom-0 w-[3px] bg-emerald-500" aria-hidden="true"></span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-[#f5f7fa] text-ink border border-line text-[11px] font-semibold flex items-center justify-center shrink-0">HN</span>
+                <span class="text-sm font-semibold text-ink truncate">Đỗ Hoàng Nam</span>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Ổn định
+                </span>
+                <span class="text-ink-muted tabular-nums">2 DONE · 1 duyệt</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Priority Task Table (Clean bordered white container, icon-only actions except "Nghiệm thu", compact pagination) -->
+        <section class="bg-white rounded-[6px] border border-line flex flex-col">
+          <!-- Table Toolbar -->
+          <div class="px-4 sm:px-5 py-3 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="list-title" class="text-sm font-semibold text-ink">Task của Trần Quốc Bảo</h2>
+              <span class="text-xs text-ink-muted">·</span>
+              <span id="list-module" class="text-xs text-ink-secondary">Module Core Backend</span>
+              <span id="list-report-badge" class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Đã báo cáo tuần 4</span>
+            </div>
+            <div class="inline-flex items-center p-0.5 rounded-[4px] bg-[#f5f7fa] border border-line text-xs shrink-0">
+              <button id="mode-member-btn" type="button" class="px-2.5 py-1 rounded-[3px] font-medium bg-white text-brand shadow-xs">Theo thành viên</button>
+              <button id="mode-checkpoint-btn" type="button" class="px-2.5 py-1 rounded-[3px] font-medium text-ink-secondary hover:text-ink">Checkpoint tuần này</button>
+            </div>
+          </div>
+
+          <!-- Table Header (Desktop) -->
+          <div class="hidden lg:grid lg:grid-cols-12 gap-3 px-5 py-2.5 bg-[#fafafa] border-b border-line text-xs font-semibold text-ink-secondary">
+            <div class="col-span-5">Tên task</div>
+            <div class="col-span-1">Độ khó</div>
+            <div class="col-span-3">Trạng thái</div>
+            <div class="col-span-1">Deadline</div>
+            <div class="col-span-2 text-right">Thao tác</div>
+          </div>
+
+          <!-- Dynamic Task Rows (Populated via JS per selected member or weekly checkpoint) -->
+          <div id="task-table-body" class="divide-y divide-[#f0f0f0]"></div>
+
+          <!-- Compact NG-ZORRO Pagination Footer -->
+          <div class="px-4 sm:px-5 py-2.5 bg-[#fafafa] border-t border-line rounded-b-[6px] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-ink-secondary tabular-nums">
+            <span id="pagination-summary">Hiển thị 1–6 / 6 task</span>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-1 rounded-[4px] border border-line bg-white text-ink-secondary text-[11px]">10 / trang</span>
+              <div class="flex items-center gap-1">
+                <button type="button" disabled aria-label="Trang trước" class="w-7 h-7 rounded-[4px] border border-line bg-white text-ink-muted opacity-50 flex items-center justify-center cursor-not-allowed">‹</button>
+                <button type="button" aria-current="page" class="w-7 h-7 rounded-[4px] border border-brand bg-white text-brand font-medium flex items-center justify-center">1</button>
+                <button type="button" disabled aria-label="Trang sau" class="w-7 h-7 rounded-[4px] border border-line bg-white text-ink-muted opacity-50 flex items-center justify-center cursor-not-allowed">›</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- TL Slide-over Detail / Review Drawer (CLOSED by default; opens on Eye icon / Nghiệm thu click) -->
+  <div id="tl-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-black/25 backdrop-blur-[1px]"></div>
+  <aside id="tl-drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tl-drawer-title" class="fixed top-0 right-0 z-50 h-screen w-full sm:w-[480px] bg-white border-l border-line shadow-2xl flex flex-col translate-x-full transition-transform duration-200">
+    <div class="px-5 py-4 border-b border-line shrink-0">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span id="tl-drawer-meta" class="text-xs font-medium text-brand"></span>
+        <button id="close-tl-drawer" type="button" aria-label="Đóng" class="w-7 h-7 -mr-1 rounded-[4px] text-ink-muted hover:text-ink hover:bg-[#f5f7fa] flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <h3 id="tl-drawer-title" class="text-base font-semibold text-ink leading-snug"></h3>
+      <div id="tl-drawer-tags" class="mt-3 flex items-center gap-2 flex-wrap text-xs"></div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4 text-sm">
+      <!-- Private Help Reason (Only visible to TL) -->
+      <div id="tl-private-help" class="hidden rounded-[6px] bg-amber-50 border border-amber-200 p-3.5 space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-amber-800">Khó khăn thành viên báo riêng</span>
+          <span class="px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium bg-white text-amber-700 border border-amber-200">Riêng tư · Chỉ TL thấy</span>
+        </div>
+        <p id="tl-private-help-text" class="text-xs text-amber-900 leading-relaxed"></p>
+      </div>
+
+      <section class="space-y-1">
+        <h4 class="text-xs font-semibold text-brand uppercase tracking-wide">Mô tả &amp; Tiêu chí nghiệm thu</h4>
+        <p id="tl-drawer-desc" class="text-sm text-ink-secondary leading-relaxed"></p>
+      </section>
+
+      <!-- Evidence / Review block for SUBMITTED or DONE -->
+      <section id="tl-evidence-box" class="hidden rounded-[6px] bg-[#fafafa] border border-line p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-ink">Minh chứng thành viên đã nộp</span>
+          <span id="tl-evidence-status" class="text-ink-muted"></span>
+        </div>
+        <p id="tl-evidence-desc" class="text-xs text-ink-secondary leading-relaxed"></p>
+        <a id="tl-evidence-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline break-all"></a>
+      </section>
+
+      <!-- TL Review Comment (Only when state === SUBMITTED) -->
+      <section id="tl-review-comment-box" class="hidden space-y-1.5">
+        <label for="tl-review-note" class="block text-xs font-medium text-ink">Nhận xét nghiệm thu <span class="text-ink-muted font-normal">(bắt buộc nếu trả lại cần sửa)</span></label>
+        <textarea id="tl-review-note" rows="3" class="w-full rounded-[4px] border border-[#d9d9d9] px-3 py-2 text-xs text-ink focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" placeholder="Nhập lý do yêu cầu sửa hoặc ghi chú nghiệm thu..."></textarea>
+        <p id="tl-review-err" class="hidden text-xs text-rose-600">Vui lòng nhập nhận xét lỗi trước khi trả lại thành viên.</p>
+      </section>
+    </div>
+
+    <!-- TL Drawer Footer (Dynamic per state: Review buttons for SUBMITTED, Push to Workspace for eligible, hidden for DONE) -->
+    <div id="tl-drawer-footer" class="hidden px-5 py-3 border-t border-line bg-[#fafafa] flex items-center justify-end gap-2 shrink-0"></div>
+  </aside>
+
+  <!-- 2-Column Confirmation Modal: Đưa lên Support Workspace (Hidden by default) -->
+  <div id="workspace-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+    <div class="bg-white rounded-[6px] border border-line shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-line flex items-center justify-between">
+        <h3 id="modal-title" class="text-sm font-semibold text-ink">Đưa task lên Support Workspace</h3>
+        <button id="close-modal-btn" type="button" aria-label="Đóng" class="w-7 h-7 rounded-[4px] text-ink-muted hover:text-ink hover:bg-[#f5f7fa] flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div class="p-3.5 rounded-[4px] bg-[#f5f7fa] border border-line grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <span class="text-[11px] text-ink-muted block">Task gốc cần bàn giao trọn vẹn</span>
+            <p id="modal-task-name" class="font-semibold text-ink mt-0.5"></p>
+          </div>
+          <div>
+            <span class="text-[11px] text-ink-muted block">Độ khó</span>
+            <span id="modal-task-diff" class="mt-1 inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium"></span>
+          </div>
+          <div>
+            <span class="text-[11px] text-ink-muted block">Điểm cố định P<sub>t</sub></span>
+            <strong id="modal-task-points" class="text-sm font-semibold text-brand tabular-nums"></strong>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <label for="public-note" class="block text-xs font-medium text-ink">
+            <span class="text-rose-500 mr-0.5">*</span>Mô tả công khai trên Support Workspace
+          </label>
+          <textarea id="public-note" rows="3" class="w-full rounded-[4px] border border-[#d9d9d9] px-3 py-2 text-xs text-ink focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15">Cần thành viên hỗ trợ hoàn thiện trọn vẹn task và nộp minh chứng trước kỳ checkpoint kế tiếp.</textarea>
+          <p id="public-note-error" class="hidden text-xs text-rose-600">Vui lòng nhập mô tả công khai tối thiểu 10 ký tự.</p>
+          <p class="text-[11px] text-ink-muted">Ghi chú khó khăn riêng tư của thành viên không hiển thị công khai. Chưa cộng/trừ điểm khi mới đăng.</p>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-[#fafafa] border-t border-line flex items-center justify-end gap-2">
+        <button id="cancel-modal-btn" type="button" class="px-3.5 h-8 rounded-[4px] text-xs font-medium bg-white text-ink border border-[#d9d9d9] hover:border-brand hover:text-brand">Hủy</button>
+        <button id="confirm-modal-btn" type="button" class="px-3.5 h-8 rounded-[4px] text-xs font-medium bg-brand text-white hover:bg-brand-hover">Xác nhận đăng OPEN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Realistic per-member HANARE dataset (Strictly sorted: Overdue -> Help/Fix -> Submitted -> In Progress -> DONE)
+    const MEMBERS_DATA = {
+      bao: {
+        name: 'Trần Quốc Bảo',
+        module: 'Module Core Backend',
+        reportStatus: { label: 'Đã báo cáo tuần 4', style: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        tasks: [
+          {
+            id: 't-101', title: 'Thiết kế API phân quyền Workspace & kiểm tra chéo nhóm', difficulty: 'HARD',
+            overdue: true, needsHelp: true, state: 'OVERDUE', deadline: '09/12 · Trễ 2d', points: '12%',
+            privateReason: 'Đang vướng phần kiểm tra membership giữa 2 bảng workspace_member và task khi chuyển Helper, cần trao đổi nhanh với TL hoặc nhờ người phụ trách phần security hỗ trợ.',
+            desc: 'Cài đặt guard phân quyền theo workspace_id ở service layer, chặn truy cập chéo nhóm ngay cả khi biết trực tiếp task_id.'
+          },
+          {
+            id: 't-102', title: 'Viết Flyway migration bảng checkpoint & task_submission', difficulty: 'HARD',
+            overdue: true, needsHelp: false, state: 'OVERDUE', deadline: '10/12 · Trễ 1d', points: '10%',
+            desc: 'Tạo migration có version giữ toàn vẹn lịch sử nộp bài, khóa ngoại tới checkpoint và ràng buộc chống nộp trùng.'
+          },
+          {
+            id: 't-103', title: 'Tích hợp gửi email lời mời thành viên qua SMTP', difficulty: 'MEDIUM',
+            overdue: false, needsHelp: true, state: 'APPROVED', deadline: '14/12 · 23:59', points: '8%',
+            privateReason: 'Cấu hình SMTP sandbox bị giới hạn gửi ngoài domain, nhờ TL xác nhận dùng link console cho môi trường dev.',
+            desc: 'Gửi email chứa token lời mời một lần dùng có thời hạn, hỗ trợ hủy/gửi lại lời mời.'
+          },
+          {
+            id: 't-104', title: 'Xây dựng API tạo Workspace tự động gán quyền TL', difficulty: 'MEDIUM',
+            overdue: false, needsHelp: false, state: 'SUBMITTED', deadline: '12/12 · 23:59', points: '8%',
+            evidenceDesc: 'Đã hoàn thiện transaction tạo Workspace + gán membership LEAD nguyên tử và viết 5 integration test.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/39',
+            desc: 'Đảm bảo tạo Workspace và membership LEAD trong cùng transaction, không bao giờ tồn tại Workspace thiếu TL.'
+          },
+          {
+            id: 't-105', title: 'Viết unit test chống duplicate invitation token', difficulty: 'EASY',
+            overdue: false, needsHelp: false, state: 'APPROVED', deadline: '15/12 · 23:59', points: '5%',
+            desc: 'Kiểm thử trường hợp gửi hai request chấp nhận lời mời đồng thời không tạo bản ghi membership trùng.'
+          },
+          {
+            id: 't-106', title: 'Khởi tạo schema PostgreSQL & cấu hình kết nối Supabase', difficulty: 'EASY',
+            overdue: false, needsHelp: false, state: 'DONE', deadline: '05/12 · Đạt', points: '5%',
+            evidenceDesc: 'Đã cấu hình biến môi trường DB_URL, ddl-auto=validate và chạy Flyway V1/V2 sạch.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/18',
+            desc: 'Thiết lập kết nối Spring Boot tới PostgreSQL qua biến môi trường, không commit mật khẩu lên Git.'
+          }
+        ]
+      },
+      ha: {
+        name: 'Lê Thu Hà',
+        module: 'Module Checkpoint & Review',
+        reportStatus: { label: 'Thiếu báo cáo tuần 4', style: 'bg-amber-50 text-amber-700 border-amber-200' },
+        tasks: [
+          {
+            id: 't-201', title: 'Tự động điền sẵn minh chứng đã nộp sớm vào báo cáo tuần', difficulty: 'MEDIUM',
+            overdue: false, needsHelp: false, state: 'FIX_REQUIRED', deadline: '13/12 · 23:59', points: '8%',
+            desc: 'Khi mở popup báo cáo checkpoint tuần, tự động nạp kết quả và link của các task đã nộp sớm để Member xác nhận nhanh.'
+          },
+          {
+            id: 't-202', title: 'Cài đặt scheduler gửi thông báo chung trước checkpoint 6 giờ', difficulty: 'HARD',
+            overdue: false, needsHelp: false, state: 'SUBMITTED', deadline: '12/12 · 23:59', points: '10%',
+            evidenceDesc: 'Đã cài đặt cron job chống gửi trùng bằng khóa idempotency và gửi kèm thông báo in-app.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/44',
+            desc: 'Gửi 1 thông báo chung trước giờ chốt 6 giờ cho toàn bộ thành viên và TL; không gửi nhắc lẻ từng task.'
+          },
+          {
+            id: 't-203', title: 'Khóa dữ liệu báo cáo kỳ cũ sau thời điểm chốt checkpoint', difficulty: 'EASY',
+            overdue: false, needsHelp: false, state: 'DONE', deadline: '07/12 · Đạt', points: '5%',
+            evidenceDesc: 'Đã khóa API cập nhật snapshot checkpoint sau khi trạng thái chuyển CLOSED.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/29',
+            desc: 'Giữ nguyên snapshot báo cáo tuần đã chốt, không cho phép sửa ngược lịch sử.'
+          }
+        ]
+      },
+      huy: {
+        name: 'Phạm Đức Huy',
+        module: 'Module Giao diện (UI)',
+        reportStatus: { label: 'Đã báo cáo tuần 4', style: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        tasks: [
+          {
+            id: 't-301', title: 'Xây dựng form tạo kế hoạch task 6 trường (M1)', difficulty: 'MEDIUM',
+            overdue: false, needsHelp: true, state: 'APPROVED', deadline: '14/12 · 23:59', points: '8%',
+            privateReason: 'Cần xác nhận lại định dạng ngày giờ timezone nhóm khi chọn deadline trùng giờ chốt checkpoint.',
+            desc: 'Thiết kế Modal 2 cột tạo task đầy đủ 6 thông tin, báo lỗi inline khi ngày bắt đầu sau deadline.'
+          },
+          {
+            id: 't-302', title: 'Hoàn thiện luồng chấp nhận lời mời qua token', difficulty: 'HARD',
+            overdue: false, needsHelp: false, handoff: true, state: 'SUBMITTED', deadline: '13/12 · 23:59', points: '12%',
+            evidenceDesc: 'Task nhận làm thay từ Trần Quốc Bảo. Đã xử lý đủ trường hợp token hết hạn, sai email và double-click.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/47',
+            desc: 'Hoàn thiện màn hình chấp nhận/từ chối lời mời vào Workspace (nhận bàn giao từ Support Workspace).'
+          },
+          {
+            id: 't-303', title: 'Dựng layout Sidebar 5 mục & menu di động', difficulty: 'EASY',
+            overdue: false, needsHelp: false, state: 'DONE', deadline: '07/12 · Đạt', points: '5%',
+            evidenceDesc: 'Hoàn tất Sidebar 5 mục chuẩn NG-ZORRO, responsive tốt ở 390×844.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/31',
+            desc: 'Xây dựng thanh điều hướng 5 mục gọn gàng, không tạo màn hình thừa.'
+          }
+        ]
+      },
+      linh: {
+        name: 'Vũ Ngọc Linh',
+        module: 'Module Support Workspace (S2)',
+        reportStatus: { label: 'Đã báo cáo tuần 4', style: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        tasks: [
+          {
+            id: 't-401', title: 'Hiển thị danh sách yêu cầu hỗ trợ công khai & rút đề nghị', difficulty: 'MEDIUM',
+            overdue: false, needsHelp: false, state: 'DONE', deadline: '06/12 · Đạt', points: '8%',
+            evidenceDesc: 'Đã hoàn thiện Support Workspace kèm nút Mình có thể hỗ trợ và luồng rút đề nghị WITHDRAWN.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/27',
+            desc: 'Cho phép Member xem phạm vi, P_t cố định và gửi/rút đề nghị tự nguyện.'
+          },
+          {
+            id: 't-402', title: 'Bàn giao task sang Helper giữ nguyên task_id không nhân bản', difficulty: 'HARD',
+            overdue: false, needsHelp: false, state: 'DONE', deadline: '07/12 · Đạt', points: '10%',
+            evidenceDesc: 'Chuyển current_assignee_user_id trên cùng bản ghi task, không cộng/trừ điểm tại lúc bàn giao.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/33',
+            desc: 'TL chọn 1 Helper duy nhất; task xuất hiện ngay trong My Tasks của Helper.'
+          },
+          {
+            id: 't-403', title: 'Màn My Contributions hiển thị quỹ điểm 100% & lịch sử', difficulty: 'EASY',
+            overdue: false, needsHelp: false, state: 'DONE', deadline: '07/12 · Đạt', points: '5%',
+            evidenceDesc: 'Tách rõ điểm đã xác nhận và task chờ nghiệm thu chưa tính điểm.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/35',
+            desc: 'Hiển thị minh bạch điểm xác nhận và lịch sử chuyển/nhận, không dùng bảng xếp hạng.'
+          }
+        ]
+      },
+      nam: {
+        name: 'Đỗ Hoàng Nam',
+        module: 'Module QA & Điểm đóng góp',
+        reportStatus: { label: 'Đã báo cáo tuần 4', style: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        tasks: [
+          {
+            id: 't-501', title: 'Chống cộng trùng điểm P_t trong point_ledger khi TL bấm 2 lần', difficulty: 'HARD',
+            overdue: false, needsHelp: false, state: 'SUBMITTED', deadline: '13/12 · 23:59', points: '10%',
+            evidenceDesc: 'Đã thêm unique constraint trên task_id ở point_ledger và lock lạc quan khi duyệt nghiệm thu.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/46',
+            desc: 'Đảm bảo mỗi task chỉ ghi nhận tối đa một khoản điểm P_t khi TL duyệt đạt.'
+          },
+          {
+            id: 't-502', title: 'Chuẩn bị seed data V2 đầy đủ kịch bản S1 & S2', difficulty: 'MEDIUM',
+            overdue: false, needsHelp: false, state: 'DONE', deadline: '06/12 · Đạt', points: '8%',
+            evidenceDesc: 'Seed data chạy lại được sạch trên môi trường test với 2 Workspace và đủ mọi trạng thái.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/22',
+            desc: 'Tạo bộ dữ liệu mẫu liên kết đầy đủ phục vụ test tự động FE/BE.'
+          },
+          {
+            id: 't-503', title: 'Viết bộ test API phân quyền không truy cập chéo Workspace', difficulty: 'EASY',
+            overdue: false, needsHelp: false, state: 'DONE', deadline: '07/12 · Đạt', points: '5%',
+            evidenceDesc: 'Tất cả 12 test case phân quyền trả 403 đúng quy định.',
+            evidenceUrl: 'https://github.com/hanare-team/hanare-mvp/pull/30',
+            desc: 'Kiểm chứng người ngoài Workspace không đọc/sửa được task và điểm của nhóm.'
+          }
+        ]
+      }
+    };
+
+    const diffBadge = (d) => {
+      if (d === 'HARD') return '<span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">HARD</span>';
+      if (d === 'MEDIUM') return '<span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">MEDIUM</span>';
+      return '<span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">EASY</span>';
+    };
+
+    const statusBadges = (t) => {
+      const list = [];
+      if (t.overdue) {
+        list.push('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">Quá hạn</span>');
+      }
+      if (t.needsHelp) {
+        list.push('<span class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Cần hỗ trợ</span>');
+      }
+      if (!t.overdue && !t.needsHelp) {
+        if (t.state === 'FIX_REQUIRED') list.push('<span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Cần sửa</span>');
+        else if (t.state === 'SUBMITTED') list.push('<span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-brand-bg text-brand border border-brand-border">Chờ TL duyệt</span>');
+        else if (t.state === 'DONE') list.push('<span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">DONE</span>');
+        else list.push('<span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">Đang làm</span>');
+      }
+      return list.join('');
+    };
+
+    const priorityRank = (t) => {
+      if (t.overdue && t.needsHelp) return 1;
+      if (t.overdue) return 2;
+      if (t.needsHelp || t.state === 'FIX_REQUIRED') return 3;
+      if (t.state === 'SUBMITTED') return 4;
+      if (t.state === 'APPROVED') return 5;
+      return 6; // DONE at bottom
+    };
+
+    const tableBody = document.getElementById('task-table-body');
+    const listTitle = document.getElementById('list-title');
+    const listModule = document.getElementById('list-module');
+    const listReportBadge = document.getElementById('list-report-badge');
+    const paginationSummary = document.getElementById('pagination-summary');
+    const modeMemberBtn = document.getElementById('mode-member-btn');
+    const modeCheckpointBtn = document.getElementById('mode-checkpoint-btn');
+
+    let currentMemberKey = 'bao';
+    let currentViewMode = 'member';
+
+    const renderTasks = (tasks, showOwnerTag = false) => {
+      const sorted = [...tasks].sort((a, b) => priorityRank(a) - priorityRank(b));
+      tableBody.innerHTML = sorted.map((t) => {
+        const isDone = t.state === 'DONE';
+        const isSubmitted = t.state === 'SUBMITTED';
+        const canPushWorkspace = !isDone && !isSubmitted;
+        const leftBar = t.overdue ? 'border-l-[3px] border-l-rose-500' : (t.needsHelp || t.state === 'FIX_REQUIRED' ? 'border-l-[3px] border-l-amber-500' : 'border-l-[3px] border-l-transparent');
+        const titleColor = t.overdue ? 'text-rose-700 font-medium' : (isDone ? 'text-ink-muted' : 'text-ink font-medium');
+        const deadlineColor = t.overdue ? 'text-rose-700 font-medium' : (isDone ? 'text-ink-muted' : 'text-ink-secondary');
+
+        // Clean Action Column: "Nghiệm thu" button ONLY for SUBMITTED; ONLY_ICON + tooltip for all other rows
+        const actionHtml = isSubmitted
+          ? `<button type="button" data-action="review" data-task-id="${t.id}" class="inline-flex items-center justify-center px-2.5 h-7 rounded-[4px] text-xs font-medium bg-brand text-white hover:bg-brand-hover transition-colors whitespace-nowrap">Nghiệm thu</button>`
+          : `
+            <button type="button" data-action="view" data-task-id="${t.id}" data-tooltip="Xem chi tiết" aria-label="Xem chi tiết" class="ant-tip-left w-7 h-7 rounded-[4px] text-ink-secondary hover:text-brand hover:bg-brand-bg flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </button>
+            ${canPushWorkspace ? `
+            <button type="button" data-action="push" data-task-id="${t.id}" data-tooltip="Đưa lên Support Workspace" aria-label="Đưa lên Support Workspace" class="ant-tip-left w-7 h-7 rounded-[4px] text-ink-secondary hover:text-brand hover:bg-brand-bg flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+            </button>` : ''}
+          `;
+
+        return `
+          <div class="px-4 sm:px-5 py-2.5 bg-white hover:bg-brand-tint transition-colors ${leftBar} grid grid-cols-1 lg:grid-cols-12 gap-2 lg:gap-3 lg:items-center">
+            <div class="lg:col-span-5 flex items-center gap-2 min-w-0">
+              <button type="button" data-action="view" data-task-id="${t.id}" class="text-left text-sm ${titleColor} hover:text-brand hover:underline truncate">${t.title}</button>
+              ${t.handoff ? '<span class="px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium bg-violet-50 text-violet-700 border border-violet-200 shrink-0">Nhận làm thay</span>' : ''}
+              ${showOwnerTag && t.ownerName ? `<span class="px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium bg-[#f5f7fa] text-ink-secondary border border-line shrink-0">${t.ownerName}</span>` : ''}
+            </div>
+            <div class="lg:col-span-1">${diffBadge(t.difficulty)}</div>
+            <div class="lg:col-span-3 flex items-center gap-1.5 flex-wrap">${statusBadges(t)}</div>
+            <div class="lg:col-span-1 text-xs ${deadlineColor} tabular-nums whitespace-nowrap">${t.deadline}</div>
+            <div class="lg:col-span-2 flex items-center lg:justify-end gap-1 pt-1 lg:pt-0">${actionHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      paginationSummary.textContent = `Hiển thị 1–${sorted.length} / ${sorted.length} task`;
+    };
+
+    const findTaskById = (id) => {
+      for (const m of Object.values(MEMBERS_DATA)) {
+        const found = m.tasks.find((t) => t.id === id);
+        if (found) return { task: found, member: m };
+      }
+      return null;
+    };
+
+    const selectMember = (key) => {
+      currentMemberKey = key;
+      currentViewMode = 'member';
+      const member = MEMBERS_DATA[key];
+
+      // Update member cards active state (#108ee9 border on active card, white #e8e8e8 on others)
+      document.querySelectorAll('.member-card').forEach((card) => {
+        const isActive = card.dataset.member === key;
+        card.classList.toggle('border-brand', isActive);
+        card.classList.toggle('ring-1', isActive);
+        card.classList.toggle('ring-brand/20', isActive);
+        card.classList.toggle('bg-brand-tint', isActive);
+        card.classList.toggle('border-line', !isActive);
+        card.classList.toggle('bg-white', !isActive);
+      });
+
+      modeMemberBtn.className = 'px-2.5 py-1 rounded-[3px] font-medium bg-white text-brand shadow-xs';
+      modeCheckpointBtn.className = 'px-2.5 py-1 rounded-[3px] font-medium text-ink-secondary hover:text-ink';
+
+      listTitle.textContent = `Task của ${member.name}`;
+      listModule.textContent = member.module;
+      listReportBadge.textContent = member.reportStatus.label;
+      listReportBadge.className = `inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-medium border ${member.reportStatus.style}`;
+
+      renderTasks(member.tasks, false);
+    };
+
+    const showWeeklyCheckpointView = () => {
+      currentViewMode = 'checkpoint';
+      modeCheckpointBtn.className = 'px-2.5 py-1 rounded-[3px] font-medium bg-white text-brand shadow-xs';
+      modeMemberBtn.className = 'px-2.5 py-1 rounded-[3px] font-medium text-ink-secondary hover:text-ink';
+      listTitle.textContent = 'Toàn bộ task Checkpoint Tuần 4';
+      listModule.textContent = 'Tất cả thành viên (ưu tiên tồn đọng & quá hạn)';
+      listReportBadge.textContent = '4/5 thành viên đã báo cáo';
+      listReportBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-medium border bg-brand-bg text-brand border-brand-border';
+
+      const allTasks = [];
+      for (const m of Object.values(MEMBERS_DATA)) {
+        m.tasks.forEach((t) => allTasks.push({ ...t, ownerName: m.name.split(' ').slice(-1)[0] }));
+      }
+      renderTasks(allTasks, true);
+    };
+
+    // Event bindings
+    document.querySelectorAll('.member-card').forEach((card) => {
+      card.addEventListener('click', () => selectMember(card.dataset.member));
+    });
+    modeMemberBtn.addEventListener('click', () => selectMember(currentMemberKey));
+    modeCheckpointBtn.addEventListener('click', showWeeklyCheckpointView);
+
+    // TL Drawer & Push-to-Workspace Modal
+    const tlDrawer = document.getElementById('tl-drawer');
+    const tlDrawerBackdrop = document.getElementById('tl-drawer-backdrop');
+    const modal = document.getElementById('workspace-modal');
+    const publicNote = document.getElementById('public-note');
+    const publicNoteError = document.getElementById('public-note-error');
+
+    const openWorkspaceModal = (t) => {
+      document.getElementById('modal-task-name').textContent = t.title;
+      const diffEl = document.getElementById('modal-task-diff');
+      diffEl.textContent = t.difficulty;
+      diffEl.className = t.difficulty === 'HARD'
+        ? 'mt-1 inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200'
+        : (t.difficulty === 'MEDIUM'
+          ? 'mt-1 inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200'
+          : 'mt-1 inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200');
+      document.getElementById('modal-task-points').textContent = t.points;
+      publicNoteError.classList.add('hidden');
+      publicNote.classList.remove('border-rose-400');
+      modal.classList.remove('hidden');
+    };
+
+    const openTlDrawer = (t, member) => {
+      document.getElementById('tl-drawer-meta').textContent = `${member.name} · ${member.module}`;
+      document.getElementById('tl-drawer-title').textContent = t.title;
+      document.getElementById('tl-drawer-tags').innerHTML = `${diffBadge(t.difficulty)} ${statusBadges(t)} <span class="px-2 py-0.5 rounded-[4px] bg-[#f5f7fa] text-ink-secondary border border-line tabular-nums">${t.deadline}</span> <span class="text-ink-secondary tabular-nums">P<sub>t</sub>: <strong class="text-brand">${t.points}</strong></span>`;
+      document.getElementById('tl-drawer-desc').textContent = t.desc;
+
+      const privateBox = document.getElementById('tl-private-help');
+      if (t.privateReason) {
+        document.getElementById('tl-private-help-text').textContent = t.privateReason;
+        privateBox.classList.remove('hidden');
+      } else {
+        privateBox.classList.add('hidden');
+      }
+
+      const evBox = document.getElementById('tl-evidence-box');
+      if (t.evidenceUrl) {
+        document.getElementById('tl-evidence-status').textContent = t.state === 'DONE' ? 'Đã nghiệm thu đạt' : 'Chờ TL duyệt';
+        document.getElementById('tl-evidence-desc').textContent = t.evidenceDesc || '';
+        const link = document.getElementById('tl-evidence-link');
+        link.href = t.evidenceUrl;
+        link.textContent = t.evidenceUrl;
+        evBox.classList.remove('hidden');
+      } else {
+        evBox.classList.add('hidden');
+      }
+
+      const reviewBox = document.getElementById('tl-review-comment-box');
+      const reviewNote = document.getElementById('tl-review-note');
+      const reviewErr = document.getElementById('tl-review-err');
+      reviewNote.value = '';
+      reviewErr.classList.add('hidden');
+      reviewBox.classList.toggle('hidden', t.state !== 'SUBMITTED');
+
+      const footer = document.getElementById('tl-drawer-footer');
+      if (t.state === 'SUBMITTED') {
+        footer.classList.remove('hidden');
+        footer.innerHTML = `
+          <button id="btn-tl-reject" type="button" class="px-3 h-8 rounded-[4px] text-xs font-medium bg-white text-rose-600 border border-rose-300 hover:bg-rose-50">Yêu cầu sửa</button>
+          <button id="btn-tl-accept" type="button" class="px-3.5 h-8 rounded-[4px] text-xs font-medium bg-brand text-white hover:bg-brand-hover">Chấp nhận (DONE)</button>
+        `;
+        document.getElementById('btn-tl-reject').addEventListener('click', () => {
+          if (!reviewNote.value.trim()) {
+            reviewErr.classList.remove('hidden');
+            reviewNote.classList.add('border-rose-400');
+            return;
+          }
+          closeTlDrawer();
+        });
+        document.getElementById('btn-tl-accept').addEventListener('click', closeTlDrawer);
+      } else if (t.state !== 'DONE') {
+        footer.classList.remove('hidden');
+        footer.innerHTML = `<button id="btn-tl-push-from-drawer" type="button" class="px-3.5 h-8 rounded-[4px] text-xs font-medium bg-white text-brand border border-brand hover:bg-brand-bg">Đưa lên Support Workspace</button>`;
+        document.getElementById('btn-tl-push-from-drawer').addEventListener('click', () => {
+          closeTlDrawer();
+          openWorkspaceModal(t);
+        });
+      } else {
+        footer.classList.add('hidden');
+        footer.innerHTML = '';
+      }
+
+      tlDrawer.classList.remove('translate-x-full');
+      tlDrawer.setAttribute('aria-hidden', 'false');
+      tlDrawerBackdrop.classList.remove('hidden');
+    };
+
+    const closeTlDrawer = () => {
+      tlDrawer.classList.add('translate-x-full');
+      tlDrawer.setAttribute('aria-hidden', 'true');
+      tlDrawerBackdrop.classList.add('hidden');
+    };
+
+    tableBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const found = findTaskById(btn.dataset.taskId);
+      if (!found) return;
+      if (btn.dataset.action === 'push') openWorkspaceModal(found.task);
+      else openTlDrawer(found.task, found.member);
+    });
+
+    document.getElementById('close-tl-drawer').addEventListener('click', closeTlDrawer);
+    tlDrawerBackdrop.addEventListener('click', closeTlDrawer);
+
+    ['close-modal-btn', 'cancel-modal-btn'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', () => modal.classList.add('hidden'));
+    });
+    document.getElementById('confirm-modal-btn')?.addEventListener('click', () => {
+      if (publicNote.value.trim().length < 10) {
+        publicNoteError.classList.remove('hidden');
+        publicNote.classList.add('border-rose-400');
+        return;
+      }
+      modal.classList.add('hidden');
+    });
+
+    // Mobile sidebar toggle
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('mobile-backdrop');
+    const toggleSidebar = (open) => {
+      sidebar.classList.toggle('-translate-x-full', !open);
+      backdrop.classList.toggle('hidden', !open);
+    };
+    menuBtn?.addEventListener('click', () => toggleSidebar(true));
+    backdrop?.addEventListener('click', () => toggleSidebar(false));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeTlDrawer();
+        modal.classList.add('hidden');
+      }
+    });
+
+    // Initial render for default selected member
+    selectMember('bao');
+  </script>
+</body>
+</html>

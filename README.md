@@ -1,10 +1,10 @@
 # Hanare MVP scaffold
 
-Backend: Java 21, Spring Boot 3, JPA, Flyway, PostgreSQL 16. Frontend: Angular 22, NG-ZORRO, TypeScript, Playwright.
+Backend: Java 17, Spring Boot 3, JPA, Flyway, PostgreSQL 16. Frontend: Angular 22, NG-ZORRO, TypeScript, Playwright.
 
 ## Local setup
 
-1. Install Java 21, Docker, and Node.js. Pull the PostgreSQL image and install dependencies once while online, then run `docker compose up -d`.
+1. Use Java 17, install Docker and Node.js. Pull the PostgreSQL image and install dependencies once while online, then run `docker compose up -d`.
 2. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from `.env.example` in your shell.
 3. Run `cd backend && ./mvnw test` to verify Flyway migrations and seed data, then `./mvnw spring-boot:run`.
 4. Run `cd frontend && npm install && npx playwright install chromium` once while online. Then `npm run build && npm test && npx playwright test`.

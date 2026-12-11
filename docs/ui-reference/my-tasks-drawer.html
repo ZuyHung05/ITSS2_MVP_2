@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HANARE — My Tasks &amp; Slide-over Drawer (Ant Design Style)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#108ee9',
+              hover: '#36a3f7',
+              active: '#0b75c4',
+              zorro: '#108ee9',
+              bg: '#edf7ff',
+              tint: '#f7fbff',
+              border: '#91d5ff',
+            },
+            canvas: '#f5f7fa',
+            line: '#e8e8e8',
+            ink: {
+              DEFAULT: '#262626',
+              secondary: '#595959',
+              muted: '#8c8c8c',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .ant-tip-left { position: relative; }
+    .ant-tip-left::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      right: calc(100% + 8px);
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0, 0, 0, 0.85);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1.3;
+      padding: 5px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 60;
+    }
+    .ant-tip-left:hover::after, .ant-tip-left:focus-visible::after { opacity: 1; }
+  </style>
+</head>
+<body class="bg-canvas text-ink antialiased overflow-x-hidden">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Top Header (390x844) -->
+    <header class="lg:hidden sticky top-0 z-20 h-14 bg-white border-b border-line px-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="mobile-menu-btn" type="button" aria-label="Mở menu điều hướng" class="p-1.5 -ml-1.5 rounded-[4px] text-ink-secondary hover:text-brand hover:bg-brand-bg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+          </svg>
+        </button>
+        <span class="w-6 h-6 rounded-[6px] bg-brand text-white text-xs font-semibold flex items-center justify-center shrink-0">H</span>
+        <span class="text-sm font-semibold text-ink truncate">HANARE · Đồ án ITSS</span>
+      </div>
+      <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-brand-bg text-brand-zorro border border-brand-border shrink-0">Member</span>
+    </header>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-20 bg-black/30 lg:hidden"></div>
+
+    <!-- NG-ZORRO Inspired Clean White Sidebar (Exactly 5 Navigation Items) -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-30 lg:z-10 h-screen w-[236px] bg-white border-r border-line flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div>
+        <!-- Brand & Workspace Switcher -->
+        <div class="h-14 px-4 border-b border-line flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-[6px] bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">H</span>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-ink truncate">HANARE · ITSS</p>
+              <p class="text-[11px] text-ink-muted truncate">Kỳ 2026.1 · 6 thành viên</p>
+            </div>
+          </div>
+          <span class="px-1.5 py-0.5 text-[10px] font-medium rounded-[4px] bg-brand-bg text-brand-zorro border border-brand-border shrink-0">Member</span>
+        </div>
+
+        <!-- 5 Core Navigation Links -->
+        <nav aria-label="Điều hướng chính" class="py-3 space-y-0.5">
+          <a href="./team-dashboard-tl.html" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium text-ink-secondary hover:text-brand hover:bg-[#f5f9ff] transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+              </svg>
+              Team Dashboard
+            </span>
+          </a>
+
+          <a href="./my-tasks-drawer.html" aria-current="page" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium bg-brand-bg text-brand border-r-[3px] border-brand">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              My Tasks
+            </span>
+            <span class="text-xs font-semibold text-brand tabular-nums">6</span>
+          </a>
+
+          <a href="#support-workspace" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium text-ink-secondary hover:text-brand hover:bg-[#f5f9ff] transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+              </svg>
+              Support Workspace
+            </span>
+            <span class="px-1.5 py-0.5 text-[11px] font-medium rounded-[4px] bg-amber-50 text-amber-700 border border-amber-200 tabular-nums">2</span>
+          </a>
+
+          <a href="#contributions" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium text-ink-secondary hover:text-brand hover:bg-[#f5f9ff] transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+              My Contributions
+            </span>
+          </a>
+
+          <a href="#members" class="flex items-center justify-between pl-4 pr-3.5 py-2.5 text-sm font-medium text-ink-secondary hover:text-brand hover:bg-[#f5f9ff] transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+              </svg>
+              Members
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Current User Footer -->
+      <div class="p-3 border-t border-line">
+        <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-[6px]">
+          <div class="w-8 h-8 rounded-full bg-brand-bg text-brand-zorro border border-brand-border text-xs font-semibold flex items-center justify-center shrink-0">DH</div>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-ink truncate">Phạm Đức Huy</p>
+            <p class="text-[11px] text-ink-muted truncate">Member · UI Module</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main My Tasks Area — Full-width by default (Slide-over Drawer is CLOSED on initial load) -->
+    <main class="flex-1 min-w-0">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-7 py-6 space-y-4">
+
+        <!-- Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="text-xl font-semibold tracking-tight text-ink">My Tasks</h1>
+              <span class="px-2.5 py-0.5 rounded-[4px] text-xs font-medium bg-brand-bg text-brand-zorro border border-brand-border tabular-nums">
+                Checkpoint Tuần 4 · Chốt 14/12 · 23:59
+              </span>
+            </div>
+            <p class="text-xs text-ink-secondary mt-1">Bao gồm task cá nhân và task nhận làm thay từ Support Workspace · Nhấp vào dòng task hoặc biểu tượng con mắt để xem chi tiết.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="open-create-modal-btn" type="button" class="inline-flex items-center gap-1.5 px-3 h-8 rounded-[6px] text-xs font-medium bg-white text-ink border border-[#d9d9d9] hover:border-brand-hover hover:text-brand transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              Tạo task
+            </button>
+            <button type="button" class="inline-flex items-center gap-1.5 px-3.5 h-8 rounded-[6px] text-xs font-medium bg-brand text-white hover:bg-brand-hover active:bg-brand-active transition-colors shadow-xs">
+              Báo cáo Checkpoint tuần
+            </button>
+          </div>
+        </div>
+
+        <!-- Single-Row Compact Filter Bar (Only 3 essential filters) -->
+        <div class="bg-white rounded-[8px] border border-line px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div class="relative flex-1 min-w-0">
+            <svg class="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+            <input type="text" placeholder="Tìm nhanh tên task..." class="w-full h-8 pl-8 pr-3 rounded-[6px] border border-[#d9d9d9] text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <select aria-label="Lọc theo trạng thái" class="h-8 px-2.5 rounded-[6px] border border-[#d9d9d9] bg-white text-xs text-ink focus:outline-none focus:border-brand">
+              <option>Tất cả trạng thái (6)</option>
+              <option>Cần xử lý (3)</option>
+              <option>Chờ TL duyệt (1)</option>
+              <option>DONE (2)</option>
+            </select>
+            <select aria-label="Lọc theo độ khó" class="h-8 px-2.5 rounded-[6px] border border-[#d9d9d9] bg-white text-xs text-ink focus:outline-none focus:border-brand">
+              <option>Mọi độ khó</option>
+              <option>HARD</option>
+              <option>MEDIUM</option>
+              <option>EASY</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Full-Width Ant Design Compact Table (size="small", unified Eye icon action) -->
+        <div class="bg-white rounded-[8px] border border-line">
+          <div class="hidden sm:grid sm:grid-cols-12 gap-3 px-4 py-2.5 bg-[#fafafa] border-b border-line rounded-t-[8px] text-xs font-semibold text-ink-secondary">
+            <div class="col-span-6">Tên task</div>
+            <div class="col-span-1">Độ khó</div>
+            <div class="col-span-2">Trạng thái</div>
+            <div class="col-span-2">Deadline</div>
+            <div class="col-span-1 text-right">Thao tác</div>
+          </div>
+
+          <div class="divide-y divide-[#f0f0f0]">
+
+            <!-- Row 1: OVERDUE (Quá hạn) + Taken over from S2 (Restrained white row + 3px red left bar) -->
+            <div class="task-row px-4 py-2.5 bg-white hover:bg-brand-tint border-l-[3px] border-l-rose-500 transition-colors grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center cursor-pointer"
+                 data-state="OVERDUE"
+                 data-title="Hoàn thiện luồng chấp nhận lời mời qua token"
+                 data-module="Core Backend · Nhận làm thay từ Trần Quốc Bảo"
+                 data-diff="HARD"
+                 data-status="Quá hạn"
+                 data-deadline="10/12 · Trễ 1 ngày"
+                 data-points="12%"
+                 data-handoff="true"
+                 data-desc="Hoàn thiện endpoint và màn hình xác minh token lời mời Workspace: kiểm tra đúng email được mời, hạn token, chống chấp nhận trùng khi gửi hai yêu cầu đồng thời.">
+              <div class="sm:col-span-6 min-w-0 flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                <span class="text-sm font-medium text-rose-700 truncate">Hoàn thiện luồng chấp nhận lời mời qua token</span>
+                <span class="px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium bg-violet-50 text-violet-700 border border-violet-200 shrink-0">Nhận làm thay</span>
+              </div>
+              <div class="sm:col-span-1">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">HARD</span>
+              </div>
+              <div class="sm:col-span-2">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">Quá hạn</span>
+              </div>
+              <div class="sm:col-span-2 text-xs font-medium text-rose-700 tabular-nums whitespace-nowrap">
+                10/12 · Trễ 1d
+              </div>
+              <div class="sm:col-span-1 flex sm:justify-end items-center">
+                <button type="button" data-tooltip="Xem chi tiết / Nộp kết quả" aria-label="Xem chi tiết / Nộp kết quả" class="ant-tip-left w-7 h-7 rounded-[4px] text-ink-secondary hover:text-brand hover:bg-brand-bg flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 2: FIX_REQUIRED (Cần sửa — white row + 3px amber left bar) -->
+            <div class="task-row px-4 py-2.5 bg-white hover:bg-brand-tint border-l-[3px] border-l-amber-500 transition-colors grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center cursor-pointer"
+                 data-state="FIX_REQUIRED"
+                 data-title="Tích hợp bộ lọc ưu tiên task trên Team Dashboard"
+                 data-module="UI Module"
+                 data-diff="HARD"
+                 data-status="Cần sửa"
+                 data-deadline="12/12 · 23:59"
+                 data-points="10%"
+                 data-handoff="false"
+                 data-feedback-by="Nguyễn Minh Anh (TL)"
+                 data-feedback-at="08/12 · 21:15"
+                 data-feedback="Task vừa quá hạn vừa bấm Cần giúp đỡ đang hiển thị lặp 2 dòng. Cần gộp thành 1 dòng ưu tiên đỏ pastel kèm thêm badge vàng &quot;Cần hỗ trợ&quot;."
+                 data-desc="Cài đặt logic sắp xếp danh sách task theo mức độ ưu tiên chuẩn HANARE trên màn Team Dashboard (góc nhìn TL & Member), giữ nguyên deadline gốc để đối chiếu.">
+              <div class="sm:col-span-6 min-w-0">
+                <span class="text-sm font-medium text-ink block truncate">Tích hợp bộ lọc ưu tiên task trên Team Dashboard</span>
+              </div>
+              <div class="sm:col-span-1">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">HARD</span>
+              </div>
+              <div class="sm:col-span-2">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Cần sửa</span>
+              </div>
+              <div class="sm:col-span-2 text-xs text-ink-secondary tabular-nums whitespace-nowrap">
+                12/12 · 23:59
+              </div>
+              <div class="sm:col-span-1 flex sm:justify-end items-center">
+                <button type="button" data-tooltip="Xem chi tiết / Nộp kết quả" aria-label="Xem chi tiết / Nộp kết quả" class="ant-tip-left w-7 h-7 rounded-[4px] text-ink-secondary hover:text-brand hover:bg-brand-bg flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 3: APPROVED (Cần hỗ trợ — white row + 3px amber left bar) -->
+            <div class="task-row px-4 py-2.5 bg-white hover:bg-brand-tint border-l-[3px] border-l-amber-500 transition-colors grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center cursor-pointer"
+                 data-state="APPROVED"
+                 data-title="Xây dựng form tạo kế hoạch task 6 trường (M1)"
+                 data-module="UI Module"
+                 data-diff="MEDIUM"
+                 data-status="Cần hỗ trợ"
+                 data-deadline="14/12 · 23:59"
+                 data-points="8%"
+                 data-handoff="false"
+                 data-desc="Xây dựng Modal 2 cột tạo kế hoạch task với đủ 6 nhóm thông tin (tên, mô tả, đầu ra, ngày bắt đầu, deadline, độ khó), hỗ trợ lưu nháp và gửi TL duyệt.">
+              <div class="sm:col-span-6 min-w-0">
+                <span class="text-sm font-medium text-ink block truncate">Xây dựng form tạo kế hoạch task 6 trường (M1)</span>
+              </div>
+              <div class="sm:col-span-1">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">MEDIUM</span>
+              </div>
+              <div class="sm:col-span-2">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Cần hỗ trợ</span>
+              </div>
+              <div class="sm:col-span-2 text-xs text-ink-secondary tabular-nums whitespace-nowrap">
+                14/12 · 23:59
+              </div>
+              <div class="sm:col-span-1 flex sm:justify-end items-center">
+                <button type="button" data-tooltip="Xem chi tiết / Nộp kết quả" aria-label="Xem chi tiết / Nộp kết quả" class="ant-tip-left w-7 h-7 rounded-[4px] text-ink-secondary hover:text-brand hover:bg-brand-bg flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 4: SUBMITTED (Chờ TL duyệt -> READ-ONLY in Drawer, NO form/submit/help/deadline buttons) -->
+            <div class="task-row px-4 py-2.5 bg-white hover:bg-brand-tint border-l-[3px] border-l-transparent transition-colors grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center cursor-pointer"
+                 data-state="SUBMITTED"
+                 data-title="Viết bộ test responsive 390×844 bằng Playwright"
+                 data-module="UI Module"
+                 data-diff="EASY"
+                 data-status="Chờ TL duyệt"
+                 data-deadline="13/12 · Đã nộp sớm"
+                 data-points="5%"
+                 data-handoff="false"
+                 data-submitted-at="11/12/2026 · 14:20"
+                 data-submitted-desc="Đã hoàn tất 6 test case Playwright chụp ảnh tự động 1440×900 và 390×844 cho Team Dashboard & My Tasks, xác nhận không tràn ngang và 0 lỗi console."
+                 data-submitted-url="https://github.com/hanare-team/hanare-mvp/pull/48"
+                 data-desc="Bổ sung kịch bản Playwright chụp ảnh tự động màn Team Dashboard và My Tasks ở 2 viewport 1440×900 và 390×844, kiểm tra không tràn ngang và 0 lỗi console.">
+              <div class="sm:col-span-6 min-w-0">
+                <span class="text-sm font-medium text-ink block truncate">Viết bộ test responsive 390×844 bằng Playwright</span>
+              </div>
+              <div class="sm:col-span-1">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">EASY</span>
+              </div>
+              <div class="sm:col-span-2">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-brand-bg text-brand-zorro border border-brand-border">Chờ TL duyệt</span>
+              </div>
+              <div class="sm:col-span-2 text-xs text-ink-muted tabular-nums whitespace-nowrap">
+                13/12 · Đã nộp
+              </div>
+              <div class="sm:col-span-1 flex sm:justify-end items-center">
+                <button type="button" data-tooltip="Xem chi tiết / Nộp kết quả" aria-label="Xem chi tiết / Nộp kết quả" class="ant-tip-left w-7 h-7 rounded-[4px] text-ink-secondary hover:text-brand hover:bg-brand-bg flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 5: DONE (Đã nghiệm thu -> READ-ONLY in Drawer, shows approved evidence + recorded P_t, NO action buttons) -->
+            <div class="task-row px-4 py-2.5 bg-white hover:bg-brand-tint border-l-[3px] border-l-transparent transition-colors grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center cursor-pointer"
+                 data-state="DONE"
+                 data-title="Dựng layout Sidebar 5 mục & menu di động"
+                 data-module="UI Module"
+                 data-diff="EASY"
+                 data-status="DONE"
+                 data-deadline="07/12 · Đạt"
+                 data-points="5%"
+                 data-handoff="false"
+                 data-submitted-at="07/12/2026 · 19:10"
+                 data-submitted-desc="Đã dựng xong Sidebar 5 mục chuẩn NG-ZORRO cùng Top Header + Drawer di động mượt ở 390×844, không tạo màn hình thừa."
+                 data-submitted-url="https://github.com/hanare-team/hanare-mvp/pull/31"
+                 data-approved-by="Nguyễn Minh Anh (TL)"
+                 data-approved-at="07/12/2026 · 22:05"
+                 data-desc="Triển khai layout Sidebar chuẩn 5 mục điều hướng (Team Dashboard, My Tasks, Support Workspace, My Contributions, Members) và Top Header trên mobile.">
+              <div class="sm:col-span-6 min-w-0">
+                <span class="text-sm text-ink-muted block truncate">Dựng layout Sidebar 5 mục &amp; menu di động</span>
+              </div>
+              <div class="sm:col-span-1">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">EASY</span>
+              </div>
+              <div class="sm:col-span-2">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">DONE</span>
+              </div>
+              <div class="sm:col-span-2 text-xs text-ink-muted tabular-nums whitespace-nowrap">
+                07/12 · Đạt
+              </div>
+              <div class="sm:col-span-1 flex sm:justify-end items-center">
+                <button type="button" data-tooltip="Xem chi tiết / Nộp kết quả" aria-label="Xem chi tiết / Nộp kết quả" class="ant-tip-left w-7 h-7 rounded-[4px] text-ink-muted hover:text-brand hover:bg-brand-bg flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 6: DONE (Đã nghiệm thu) -->
+            <div class="task-row px-4 py-2.5 bg-white hover:bg-brand-tint border-l-[3px] border-l-transparent transition-colors grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center cursor-pointer"
+                 data-state="DONE"
+                 data-title="Cấu hình bảng màu pastel HANARE trên Tailwind"
+                 data-module="UI Module"
+                 data-diff="EASY"
+                 data-status="DONE"
+                 data-deadline="06/12 · Đạt"
+                 data-points="5%"
+                 data-handoff="false"
+                 data-submitted-at="06/12/2026 · 16:40"
+                 data-submitted-desc="Đã thiết lập đầy đủ token màu Ant Design (#1677ff, #f5f7fa, #e8e8e8) và bảng màu pastel đỏ/vàng/xanh trong cấu hình theme chung."
+                 data-submitted-url="https://github.com/hanare-team/hanare-mvp/pull/24"
+                 data-approved-by="Nguyễn Minh Anh (TL)"
+                 data-approved-at="06/12/2026 · 20:30"
+                 data-desc="Khai báo token màu chuẩn Ant Design (#1677ff, #f5f7fa, #e8e8e8) kết hợp bảng màu Pastel nghiệp vụ HANARE (đỏ, vàng, xanh pastel).">
+              <div class="sm:col-span-6 min-w-0">
+                <span class="text-sm text-ink-muted block truncate">Cấu hình bảng màu pastel HANARE trên Tailwind</span>
+              </div>
+              <div class="sm:col-span-1">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">EASY</span>
+              </div>
+              <div class="sm:col-span-2">
+                <span class="inline-flex px-2 py-0.5 rounded-[4px] text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">DONE</span>
+              </div>
+              <div class="sm:col-span-2 text-xs text-ink-muted tabular-nums whitespace-nowrap">
+                06/12 · Đạt
+              </div>
+              <div class="sm:col-span-1 flex sm:justify-end items-center">
+                <button type="button" data-tooltip="Xem chi tiết / Nộp kết quả" aria-label="Xem chi tiết / Nộp kết quả" class="ant-tip-left w-7 h-7 rounded-[4px] text-ink-muted hover:text-brand hover:bg-brand-bg flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Compact Ant Design Pagination Bar -->
+          <div class="px-4 py-2.5 bg-[#fafafa] border-t border-line rounded-b-[8px] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-ink-secondary tabular-nums">
+            <span>Hiển thị 1–6 / 6 task</span>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-1 rounded-[4px] border border-line bg-white text-ink-secondary text-[11px]">10 / trang</span>
+              <div class="flex items-center gap-1">
+                <button type="button" disabled aria-label="Trang trước" class="w-7 h-7 rounded-[4px] border border-line bg-white text-ink-muted opacity-50 flex items-center justify-center cursor-not-allowed">‹</button>
+                <button type="button" aria-current="page" class="w-7 h-7 rounded-[4px] border border-brand bg-white text-brand font-medium flex items-center justify-center">1</button>
+                <button type="button" disabled aria-label="Trang sau" class="w-7 h-7 rounded-[4px] border border-line bg-white text-ink-muted opacity-50 flex items-center justify-center cursor-not-allowed">›</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Slide-over Drawer Overlay (HIDDEN by default on all viewports) -->
+    <div id="drawer-backdrop" class="hidden fixed inset-0 z-40 bg-black/25 backdrop-blur-[1px] transition-opacity duration-200"></div>
+
+    <!-- Slide-over Drawer (CLOSED by default; dynamically follows UI State Matrix per clicked task) -->
+    <aside id="task-drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="drawer-title" class="fixed top-0 right-0 z-50 h-screen w-full sm:w-[500px] bg-white border-l border-line shadow-2xl flex flex-col translate-x-full transition-transform duration-200">
+
+      <!-- Drawer Header -->
+      <div class="px-5 py-4 border-b border-line shrink-0">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-2 text-xs text-ink-secondary min-w-0">
+            <span id="drawer-module" class="font-medium text-brand-zorro truncate">UI Module</span>
+            <span class="text-ink-muted">·</span>
+            <span class="tabular-nums shrink-0">Checkpoint Tuần 4</span>
+          </div>
+          <button id="close-drawer-btn" type="button" aria-label="Đóng chi tiết task" class="w-7 h-7 -mr-1 rounded-[4px] text-ink-muted hover:text-ink hover:bg-[#f5f7fa] flex items-center justify-center transition-colors shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <h2 id="drawer-title" class="text-base font-semibold text-ink leading-snug"></h2>
+
+        <!-- Metadata Tags -->
+        <div class="mt-3 flex items-center gap-2 flex-wrap text-xs">
+          <span id="drawer-diff" class="px-2 py-0.5 rounded-[4px] font-medium"></span>
+          <span id="drawer-status" class="px-2 py-0.5 rounded-[4px] font-medium"></span>
+          <span id="drawer-handoff-tag" class="hidden px-2 py-0.5 rounded-[4px] font-medium bg-violet-50 text-violet-700 border border-violet-200">Nhận làm thay · Chưa tính điểm</span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#f5f7fa] text-ink-secondary border border-line tabular-nums">
+            <svg class="w-3.5 h-3.5 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+            <span id="drawer-deadline"></span>
+          </span>
+          <span id="drawer-points-wrap" class="text-ink-secondary tabular-nums">
+            P<sub>t</sub>: <strong id="drawer-points" class="text-brand-zorro"></strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- Drawer Scrollable Body -->
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+
+        <!-- [STATE: FIX_REQUIRED ONLY] TL Review Feedback Box -->
+        <div id="drawer-feedback-box" class="hidden rounded-[6px] bg-amber-50 border border-amber-200 p-3.5 space-y-1">
+          <div class="flex items-center justify-between text-xs gap-2">
+            <span id="drawer-feedback-by" class="font-semibold text-amber-800">Yêu cầu sửa từ TL</span>
+            <span id="drawer-feedback-at" class="text-amber-700/80 tabular-nums shrink-0"></span>
+          </div>
+          <p id="drawer-feedback-text" class="text-xs text-amber-900 leading-relaxed"></p>
+        </div>
+
+        <!-- Description (+ Propose Deadline link ONLY for APPROVED / OVERDUE / FIX_REQUIRED) -->
+        <section class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold text-brand-zorro uppercase tracking-wide">Mô tả công việc</h3>
+            <button id="propose-deadline-btn" type="button" class="text-xs font-medium text-brand hover:text-brand-hover hover:underline">
+              Đề xuất đổi deadline
+            </button>
+          </div>
+          <p id="drawer-desc" class="text-sm text-ink-secondary leading-relaxed"></p>
+        </section>
+
+        <!-- Acceptance Criteria -->
+        <section class="space-y-2">
+          <h3 class="text-xs font-semibold text-brand-zorro uppercase tracking-wide">Tiêu chí nghiệm thu / Đầu ra</h3>
+          <ul class="space-y-2 text-sm text-ink-secondary">
+            <li class="flex items-start gap-2.5">
+              <span class="mt-0.5 w-4 h-4 rounded-[4px] border border-brand-border bg-brand-bg text-brand flex items-center justify-center shrink-0 text-[10px] font-semibold">1</span>
+              <span>Đáp ứng đủ đầu ra đã thống nhất trong kế hoạch được TL phê duyệt.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-0.5 w-4 h-4 rounded-[4px] border border-brand-border bg-brand-bg text-brand flex items-center justify-center shrink-0 text-[10px] font-semibold">2</span>
+              <span>Không phát sinh lỗi logic biên, giữ nguyên lịch sử và tính nhất quán dữ liệu.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-0.5 w-4 h-4 rounded-[4px] border border-brand-border bg-brand-bg text-brand flex items-center justify-center shrink-0 text-[10px] font-semibold">3</span>
+              <span>Kèm link PR/demo hoặc tài liệu minh chứng rõ ràng để TL nghiệm thu sau checkpoint.</span>
+            </li>
+          </ul>
+        </section>
+
+        <hr class="border-line" />
+
+        <!-- [STATE: APPROVED / OVERDUE / FIX_REQUIRED] Editable Evidence Submission Form -->
+        <section id="drawer-submit-section" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 id="submit-section-title" class="text-xs font-semibold text-brand-zorro uppercase tracking-wide">Nộp kết quả &amp; Minh chứng</h3>
+            <span class="text-[11px] text-ink-muted">Tự điền vào Checkpoint Tuần 4</span>
+          </div>
+
+          <form id="evidence-form" class="space-y-3" novalidate>
+            <div class="space-y-1">
+              <label for="result-desc" class="block text-xs font-medium text-ink">
+                <span class="text-rose-500 mr-0.5">*</span>Mô tả kết quả thực hiện
+              </label>
+              <textarea id="result-desc" rows="3" class="w-full rounded-[6px] border border-[#d9d9d9] px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" placeholder="Tóm tắt phần đã hoàn thiện hoặc các lỗi đã khắc phục..."></textarea>
+              <p id="result-desc-err" class="hidden text-xs text-rose-600">Vui lòng nhập mô tả kết quả trước khi nộp.</p>
+            </div>
+
+            <div class="space-y-1">
+              <label for="evidence-url" class="block text-xs font-medium text-ink">
+                <span class="text-rose-500 mr-0.5">*</span>Link minh chứng (PR / Demo / Drive)
+              </label>
+              <input id="evidence-url" type="url" class="w-full h-9 rounded-[6px] border border-[#d9d9d9] px-3 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" placeholder="https://github.com/..." />
+              <p id="evidence-url-err" class="hidden text-xs text-rose-600">Vui lòng nhập đường dẫn minh chứng hợp lệ (bắt đầu bằng https://).</p>
+            </div>
+
+            <p class="text-[11px] text-ink-secondary flex items-center gap-1.5 bg-brand-bg/50 border border-brand-border/60 rounded-[6px] px-2.5 py-1.5">
+              <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
+              <span>Sau khi nộp, task chuyển sang <strong class="font-medium text-brand-zorro">Chờ TL duyệt</strong> (chưa cộng điểm và chưa tính DONE).</span>
+            </p>
+          </form>
+        </section>
+
+        <!-- [STATE: SUBMITTED ONLY] Read-only Submitted Evidence View (NO editable inputs, NO action buttons) -->
+        <section id="drawer-readonly-submitted" class="hidden space-y-3">
+          <div class="rounded-[6px] bg-brand-bg border border-brand-border p-3.5 flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-brand shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div class="text-xs space-y-0.5">
+              <p class="font-semibold text-brand-zorro">Đang chờ TL nghiệm thu, chưa tính điểm</p>
+              <p class="text-ink-secondary">Bài nộp đã được khóa ở chế độ chỉ đọc trong thời gian chờ Trưởng nhóm kiểm tra minh chứng.</p>
+            </div>
+          </div>
+
+          <div class="rounded-[6px] bg-[#fafafa] border border-line p-3.5 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-ink">Minh chứng đã nộp</span>
+              <span id="ro-sub-at" class="text-ink-muted tabular-nums"></span>
+            </div>
+            <p id="ro-sub-desc" class="text-sm text-ink-secondary leading-relaxed"></p>
+            <div class="pt-1 border-t border-line/80">
+              <span class="text-[11px] text-ink-muted block mb-1">Link minh chứng</span>
+              <a id="ro-sub-url" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:text-brand-hover hover:underline break-all">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/></svg>
+                <span id="ro-sub-url-text"></span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- [STATE: DONE ONLY] Read-only Approved Evidence & Points Recorded View (NO action buttons) -->
+        <section id="drawer-readonly-done" class="hidden space-y-3">
+          <div class="rounded-[6px] bg-emerald-50 border border-emerald-200 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Đã nghiệm thu đạt (DONE)
+              </span>
+              <span id="ro-done-points" class="px-2 py-0.5 rounded-[4px] text-xs font-semibold bg-white text-emerald-700 border border-emerald-200 tabular-nums"></span>
+            </div>
+            <div class="text-xs text-emerald-900/85 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+              <span>Người duyệt: <strong id="ro-done-by" class="font-medium text-emerald-950"></strong></span>
+              <span>·</span>
+              <span>Thời điểm: <span id="ro-done-at"></span></span>
+            </div>
+          </div>
+
+          <div class="rounded-[6px] bg-[#fafafa] border border-line p-3.5 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-ink">Minh chứng đã được duyệt</span>
+              <span id="ro-done-sub-at" class="text-ink-muted tabular-nums"></span>
+            </div>
+            <p id="ro-done-desc" class="text-sm text-ink-secondary leading-relaxed"></p>
+            <div class="pt-1 border-t border-line/80">
+              <span class="text-[11px] text-ink-muted block mb-1">Link minh chứng</span>
+              <a id="ro-done-url" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:text-brand-hover hover:underline break-all">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/></svg>
+                <span id="ro-done-url-text"></span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Inline Private Help Request Box (Only reachable in APPROVED / OVERDUE / FIX_REQUIRED) -->
+        <section id="help-box" class="hidden rounded-[6px] bg-amber-50/75 border border-amber-200 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+              Báo khó khăn riêng cho TL
+            </span>
+            <button id="cancel-help-btn" type="button" class="text-[11px] text-amber-700 hover:underline">Đóng</button>
+          </div>
+          <textarea rows="2" class="w-full rounded-[6px] border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:border-amber-500" placeholder="Mô tả khó khăn hiện tại và phần cần TL hỗ trợ..."></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-amber-800/80">Riêng tư · Chỉ TL thấy · Không tự đổi deadline hay điểm.</span>
+            <button id="send-help-btn" type="button" class="px-3 h-7 rounded-[4px] text-xs font-medium bg-amber-600 text-white hover:bg-amber-700 shrink-0">Gửi riêng TL</button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Sticky Drawer Footer (HIDDEN completely for SUBMITTED and DONE per UI State Matrix) -->
+      <div id="drawer-footer" class="px-5 py-3 border-t border-line bg-[#fafafa] flex items-center justify-between gap-3 shrink-0">
+        <button id="toggle-help-btn" type="button" class="inline-flex items-center gap-1.5 px-3 h-8 rounded-[6px] text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+          </svg>
+          Cần giúp đỡ
+        </button>
+
+        <button id="submit-evidence-btn" type="submit" form="evidence-form" class="inline-flex items-center gap-1.5 px-4 h-8 rounded-[6px] text-xs font-medium bg-brand text-white hover:bg-brand-hover active:bg-brand-active transition-colors shadow-xs">
+          Nộp kết quả
+        </button>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Ant Design 2-Column Create Task Modal Reference (Hidden by default; click "+ Tạo task" to inspect) -->
+  <div id="create-task-modal" role="dialog" aria-modal="true" aria-labelledby="create-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+    <div class="bg-white rounded-[8px] border border-line shadow-2xl w-full max-w-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-line flex items-center justify-between">
+        <h3 id="create-modal-title" class="text-sm font-semibold text-ink">Tạo kế hoạch task mới (M1)</h3>
+        <button id="close-create-modal" type="button" aria-label="Đóng" class="w-7 h-7 rounded-[4px] text-ink-muted hover:text-ink hover:bg-[#f5f7fa] flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="create-task-form" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs" novalidate>
+        <div class="sm:col-span-2 space-y-1">
+          <label for="new-title" class="block font-medium text-ink"><span class="text-rose-500 mr-0.5">*</span>Tên task</label>
+          <input id="new-title" type="text" placeholder="VD: Xây dựng màn hình mời thành viên qua email" class="w-full h-9 rounded-[6px] border border-[#d9d9d9] px-3 text-sm text-ink focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+          <p id="new-title-err" class="hidden text-xs text-rose-600">Vui lòng nhập tên task.</p>
+        </div>
+
+        <div class="space-y-1">
+          <label for="new-module" class="block font-medium text-ink"><span class="text-rose-500 mr-0.5">*</span>Module phụ trách</label>
+          <select id="new-module" class="w-full h-9 rounded-[6px] border border-[#d9d9d9] bg-white px-2.5 text-sm text-ink focus:outline-none focus:border-brand">
+            <option>UI Module</option>
+            <option>Core Backend</option>
+          </select>
+        </div>
+
+        <div class="space-y-1">
+          <label for="new-diff" class="block font-medium text-ink"><span class="text-rose-500 mr-0.5">*</span>Độ khó</label>
+          <select id="new-diff" class="w-full h-9 rounded-[6px] border border-[#d9d9d9] bg-white px-2.5 text-sm text-ink focus:outline-none focus:border-brand">
+            <option value="MEDIUM">MEDIUM (Vàng pastel)</option>
+            <option value="HARD">HARD (Đỏ pastel)</option>
+            <option value="EASY">EASY (Xanh pastel)</option>
+          </select>
+        </div>
+
+        <div class="space-y-1">
+          <label for="new-start" class="block font-medium text-ink"><span class="text-rose-500 mr-0.5">*</span>Thời gian bắt đầu</label>
+          <input id="new-start" type="date" value="2026-12-11" class="w-full h-9 rounded-[6px] border border-[#d9d9d9] px-3 text-sm text-ink tabular-nums focus:outline-none focus:border-brand" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="new-deadline" class="block font-medium text-ink"><span class="text-rose-500 mr-0.5">*</span>Deadline</label>
+          <input id="new-deadline" type="date" value="2026-12-14" class="w-full h-9 rounded-[6px] border border-[#d9d9d9] px-3 text-sm text-ink tabular-nums focus:outline-none focus:border-brand" />
+          <p id="new-date-err" class="hidden text-xs text-rose-600">Deadline không được sớm hơn ngày bắt đầu.</p>
+        </div>
+
+        <div class="sm:col-span-2 space-y-1">
+          <label for="new-desc" class="block font-medium text-ink"><span class="text-rose-500 mr-0.5">*</span>Mô tả công việc</label>
+          <textarea id="new-desc" rows="2" placeholder="Phạm vi công việc cụ thể..." class="w-full rounded-[6px] border border-[#d9d9d9] px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"></textarea>
+        </div>
+
+        <div class="sm:col-span-2 space-y-1">
+          <label for="new-criteria" class="block font-medium text-ink"><span class="text-rose-500 mr-0.5">*</span>Đầu ra mong đợi / Tiêu chí nghiệm thu</label>
+          <textarea id="new-criteria" rows="2" placeholder="Liệt kê các đầu ra để TL đối chiếu khi nghiệm thu..." class="w-full rounded-[6px] border border-[#d9d9d9] px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"></textarea>
+        </div>
+      </form>
+      <div class="px-5 py-3 bg-[#fafafa] border-t border-line flex items-center justify-end gap-2">
+        <button id="cancel-create-modal" type="button" class="px-3.5 h-8 rounded-[6px] text-xs font-medium bg-white text-ink border border-[#d9d9d9] hover:border-brand-hover hover:text-brand">Lưu nháp</button>
+        <button type="submit" form="create-task-form" class="px-3.5 h-8 rounded-[6px] text-xs font-medium bg-brand text-white hover:bg-brand-hover">Gửi TL duyệt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Mobile sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const mobileSidebarBackdrop = document.getElementById('mobile-sidebar-backdrop');
+    const toggleMobileSidebar = (open) => {
+      sidebar?.classList.toggle('-translate-x-full', !open);
+      mobileSidebarBackdrop?.classList.toggle('hidden', !open);
+    };
+    document.getElementById('mobile-menu-btn')?.addEventListener('click', () => toggleMobileSidebar(true));
+    mobileSidebarBackdrop?.addEventListener('click', () => toggleMobileSidebar(false));
+
+    // Drawer elements
+    const drawer = document.getElementById('task-drawer');
+    const drawerBackdrop = document.getElementById('drawer-backdrop');
+    const closeDrawerBtn = document.getElementById('close-drawer-btn');
+    const feedbackBox = document.getElementById('drawer-feedback-box');
+    const proposeDeadlineBtn = document.getElementById('propose-deadline-btn');
+    const submitSection = document.getElementById('drawer-submit-section');
+    const submitSectionTitle = document.getElementById('submit-section-title');
+    const readonlySubmitted = document.getElementById('drawer-readonly-submitted');
+    const readonlyDone = document.getElementById('drawer-readonly-done');
+    const drawerFooter = document.getElementById('drawer-footer');
+    const toggleHelpBtn = document.getElementById('toggle-help-btn');
+    const submitEvidenceBtn = document.getElementById('submit-evidence-btn');
+    const helpBox = document.getElementById('help-box');
+    const resultDescInput = document.getElementById('result-desc');
+    const evidenceUrlInput = document.getElementById('evidence-url');
+
+    const diffStyleMap = {
+      HARD: 'px-2 py-0.5 rounded-[4px] font-medium bg-rose-50 text-rose-700 border border-rose-200',
+      MEDIUM: 'px-2 py-0.5 rounded-[4px] font-medium bg-amber-50 text-amber-700 border border-amber-200',
+      EASY: 'px-2 py-0.5 rounded-[4px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200',
+    };
+    const statusStyleMap = {
+      'Quá hạn': 'px-2 py-0.5 rounded-[4px] font-medium bg-rose-50 text-rose-700 border border-rose-200',
+      'Cần sửa': 'px-2 py-0.5 rounded-[4px] font-medium bg-amber-50 text-amber-700 border border-amber-200',
+      'Cần hỗ trợ': 'px-2 py-0.5 rounded-[4px] font-medium bg-amber-50 text-amber-700 border border-amber-200',
+      'Chờ TL duyệt': 'px-2 py-0.5 rounded-[4px] font-medium bg-brand-bg text-brand-zorro border border-brand-border',
+      'DONE': 'px-2 py-0.5 rounded-[4px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200',
+    };
+
+    const resetFormErrors = () => {
+      document.getElementById('result-desc-err').classList.add('hidden');
+      document.getElementById('evidence-url-err').classList.add('hidden');
+      resultDescInput.classList.remove('border-rose-400');
+      evidenceUrlInput.classList.remove('border-rose-400');
+    };
+
+    /**
+     * Strict UI State Matrix renderer:
+     * - OVERDUE / APPROVED: editable form, "Nộp kết quả", "Cần giúp đỡ", "Đề xuất đổi deadline"
+     * - FIX_REQUIRED: TL feedback box + editable revision form, "Nộp lại kết quả", "Cần giúp đỡ", "Đề xuất đổi deadline"
+     * - SUBMITTED: Read-only submitted evidence + awaiting TL banner; HIDE form, "Nộp kết quả", "Cần giúp đỡ", "Đề xuất đổi deadline"
+     * - DONE: Read-only approved evidence + approval metadata + recorded P_t; HIDE ALL edit/submit/help actions
+     */
+    const openDrawerForRow = (row) => {
+      const d = row.dataset;
+      const state = d.state || 'APPROVED';
+
+      // Common header & task info
+      document.getElementById('drawer-title').textContent = d.title || '';
+      document.getElementById('drawer-module').textContent = d.module || 'UI Module';
+      const diffEl = document.getElementById('drawer-diff');
+      diffEl.textContent = d.diff || 'MEDIUM';
+      diffEl.className = diffStyleMap[d.diff] || diffStyleMap.MEDIUM;
+
+      const statusEl = document.getElementById('drawer-status');
+      statusEl.textContent = d.status || 'Đang làm';
+      statusEl.className = statusStyleMap[d.status] || statusStyleMap['Chờ TL duyệt'];
+
+      document.getElementById('drawer-handoff-tag').classList.toggle('hidden', d.handoff !== 'true');
+      document.getElementById('drawer-deadline').textContent = d.deadline || '';
+      document.getElementById('drawer-desc').textContent = d.desc || '';
+
+      const pointsEl = document.getElementById('drawer-points');
+      pointsEl.textContent = state === 'DONE' ? `+${d.points} (Đã ghi nhận)` : `${d.points} (Chưa tính điểm)`;
+      pointsEl.className = state === 'DONE' ? 'text-emerald-700 font-semibold' : 'text-brand-zorro font-semibold';
+
+      // Reset all state-specific blocks first
+      resetFormErrors();
+      helpBox.classList.add('hidden');
+      feedbackBox.classList.add('hidden');
+      submitSection.classList.add('hidden');
+      readonlySubmitted.classList.add('hidden');
+      readonlyDone.classList.add('hidden');
+      proposeDeadlineBtn.classList.add('hidden');
+      drawerFooter.classList.add('hidden');
+
+      if (state === 'APPROVED' || state === 'OVERDUE') {
+        proposeDeadlineBtn.classList.remove('hidden');
+        submitSection.classList.remove('hidden');
+        submitSectionTitle.textContent = 'Nộp kết quả & Minh chứng';
+        resultDescInput.value = '';
+        evidenceUrlInput.value = '';
+        drawerFooter.classList.remove('hidden');
+        toggleHelpBtn.classList.remove('hidden');
+        submitEvidenceBtn.classList.remove('hidden');
+        submitEvidenceBtn.textContent = 'Nộp kết quả';
+      } else if (state === 'FIX_REQUIRED') {
+        feedbackBox.classList.remove('hidden');
+        document.getElementById('drawer-feedback-by').textContent = `Yêu cầu sửa từ ${d.feedbackBy || 'TL'}`;
+        document.getElementById('drawer-feedback-at').textContent = d.feedbackAt || '';
+        document.getElementById('drawer-feedback-text').textContent = d.feedback || '';
+        proposeDeadlineBtn.classList.remove('hidden');
+        submitSection.classList.remove('hidden');
+        submitSectionTitle.textContent = 'Nộp bản sửa & Minh chứng mới';
+        resultDescInput.value = 'Đã gộp task vừa quá hạn vừa cần hỗ trợ thành 1 dòng duy nhất, ưu tiên đỏ pastel kèm badge vàng Cần hỗ trợ.';
+        evidenceUrlInput.value = 'https://github.com/hanare-team/hanare-mvp/pull/42';
+        drawerFooter.classList.remove('hidden');
+        toggleHelpBtn.classList.remove('hidden');
+        submitEvidenceBtn.classList.remove('hidden');
+        submitEvidenceBtn.textContent = 'Nộp lại kết quả';
+      } else if (state === 'SUBMITTED') {
+        readonlySubmitted.classList.remove('hidden');
+        document.getElementById('ro-sub-at').textContent = `Đã nộp lúc ${d.submittedAt || ''}`;
+        document.getElementById('ro-sub-desc').textContent = d.submittedDesc || '';
+        const urlEl = document.getElementById('ro-sub-url');
+        urlEl.href = d.submittedUrl || '#';
+        document.getElementById('ro-sub-url-text').textContent = d.submittedUrl || '';
+      } else if (state === 'DONE') {
+        readonlyDone.classList.remove('hidden');
+        document.getElementById('ro-done-points').textContent = `Đã ghi nhận +${d.points}`;
+        document.getElementById('ro-done-by').textContent = d.approvedBy || 'TL';
+        document.getElementById('ro-done-at').textContent = d.approvedAt || '';
+        document.getElementById('ro-done-sub-at').textContent = `Nộp lúc ${d.submittedAt || ''}`;
+        document.getElementById('ro-done-desc').textContent = d.submittedDesc || '';
+        const doneUrlEl = document.getElementById('ro-done-url');
+        doneUrlEl.href = d.submittedUrl || '#';
+        document.getElementById('ro-done-url-text').textContent = d.submittedUrl || '';
+      }
+
+      drawer.classList.remove('translate-x-full');
+      drawer.setAttribute('aria-hidden', 'false');
+      drawerBackdrop.classList.remove('hidden');
+    };
+
+    const closeDrawer = () => {
+      drawer.classList.add('translate-x-full');
+      drawer.setAttribute('aria-hidden', 'true');
+      drawerBackdrop.classList.add('hidden');
+    };
+
+    document.querySelectorAll('.task-row').forEach((row) => {
+      row.addEventListener('click', () => openDrawerForRow(row));
+    });
+    closeDrawerBtn?.addEventListener('click', closeDrawer);
+    drawerBackdrop?.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDrawer();
+        createModal?.classList.add('hidden');
+      }
+    });
+
+    // Inline private help toggle
+    toggleHelpBtn?.addEventListener('click', () => {
+      helpBox.classList.toggle('hidden');
+      helpBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    document.getElementById('cancel-help-btn')?.addEventListener('click', () => helpBox.classList.add('hidden'));
+    document.getElementById('send-help-btn')?.addEventListener('click', () => helpBox.classList.add('hidden'));
+
+    // Inline validation on evidence form
+    document.getElementById('evidence-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const badDesc = !resultDescInput.value.trim();
+      const badUrl = !/^https?:\/\//.test(evidenceUrlInput.value.trim());
+      document.getElementById('result-desc-err').classList.toggle('hidden', !badDesc);
+      resultDescInput.classList.toggle('border-rose-400', badDesc);
+      document.getElementById('evidence-url-err').classList.toggle('hidden', !badUrl);
+      evidenceUrlInput.classList.toggle('border-rose-400', badUrl);
+    });
+
+    // 2-column Create Task modal toggle + inline validation
+    const createModal = document.getElementById('create-task-modal');
+    document.getElementById('open-create-modal-btn')?.addEventListener('click', () => createModal.classList.remove('hidden'));
+    ['close-create-modal', 'cancel-create-modal'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', () => createModal.classList.add('hidden'));
+    });
+    document.getElementById('create-task-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('new-title');
+      const start = document.getElementById('new-start');
+      const deadline = document.getElementById('new-deadline');
+      const badTitle = !title.value.trim();
+      const badDates = start.value && deadline.value && deadline.value < start.value;
+      document.getElementById('new-title-err').classList.toggle('hidden', !badTitle);
+      title.classList.toggle('border-rose-400', badTitle);
+      document.getElementById('new-date-err').classList.toggle('hidden', !badDates);
+      deadline.classList.toggle('border-rose-400', badDates);
+      if (!badTitle && !badDates) createModal.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>

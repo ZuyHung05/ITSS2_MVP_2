@@ -1,0 +1,56 @@
+<div class="app-shell">
+  <header class="mobile-header">
+    <button class="menu-toggle" type="button" aria-label="Mở menu điều hướng" (click)="menuOpen = true">☰</button>
+    <strong>HANARE · ITSS</strong>
+    <span class="role">TL</span>
+  </header>
+
+  <div class="sidebar-backdrop" *ngIf="menuOpen" (click)="menuOpen = false"></div>
+  <aside class="sidebar" [class.sidebar-open]="menuOpen">
+    <div>
+      <div class="workspace-switcher">
+        <span class="brand-mark">H</span>
+        <div class="workspace-name"><strong>HANARE · ITSS</strong><small>Kỳ 2026.1 · 6 thành viên</small></div>
+        <span class="role">TL</span>
+      </div>
+      <nav aria-label="Điều hướng chính">
+        <a *ngFor="let item of navigation" [href]="item.path" [class.active]="activePath === item.path" [attr.aria-current]="activePath === item.path ? 'page' : null" (click)="navigate($event, item.path)">{{ item.label }}</a>
+      </nav>
+    </div>
+    <div class="user-footer"><span class="avatar">MA</span><div><strong>Nguyễn Minh Anh</strong><small>Trưởng nhóm (TL)</small></div></div>
+  </aside>
+
+  <main class="main-content">
+    <div class="content-wrap">
+      <div class="page-header">
+        <div><div class="title-line"><h1>{{ pageTitle }}</h1><span class="checkpoint">Checkpoint Tuần 4 · Chốt 14/12 · 23:59</span></div><p>Tiến độ chỉ tính task đã TL nghiệm thu DONE.</p></div>
+        <button nz-button nzType="primary" type="button">{{ activePath === '/my-tasks' ? 'Báo cáo Checkpoint tuần' : 'Lịch Checkpoint' }}</button>
+      </div>
+
+      <ng-container *ngIf="activePath === '/dashboard' || activePath === '/my-tasks'; else otherView">
+        <section class="progress-card" *ngIf="activePath === '/dashboard'">
+          <div class="progress-heading"><span>Tiến độ nhóm — Kỳ tuần 4</span><strong>{{ doneCount }}/{{ tasks.length }} task DONE</strong></div>
+          <div class="progress-track"><div class="progress-done" [style.width.%]="doneCount / tasks.length * 100"></div></div>
+          <div class="summary"><span class="badge danger">1 Quá hạn</span><span class="badge warning">1 Cần hỗ trợ</span><span class="badge info">{{ submittedCount }} Chờ TL duyệt</span></div>
+        </section>
+
+        <section class="section-heading"><div><h2>{{ activePath === '/my-tasks' ? 'Công việc của tôi' : 'Task cần chú ý' }}</h2><p>Danh sách gọn; mở task để xem mô tả và lịch sử.</p></div></section>
+        <div class="task-list">
+          <div class="task-row" *ngFor="let task of tasks" [class.overdue]="task.tone === 'danger'" [class.done]="task.status === 'DONE'">
+            <div class="task-name"><strong>{{ task.title }}</strong><span class="badge transferred" *ngIf="task.transferred">Nhận làm thay</span></div>
+            <div class="task-meta"><span class="badge" [ngClass]="task.difficulty.toLowerCase()">{{ task.difficulty }}</span><span class="badge" [ngClass]="task.tone">{{ task.status }}</span><span class="badge warning" *ngIf="task.needsHelp">Cần hỗ trợ</span><span class="deadline">{{ task.deadline }}</span></div>
+            <button nz-button type="button" (click)="openTask(task)">{{ task.action }}</button>
+          </div>
+        </div>
+      </ng-container>
+      <ng-template #otherView><div class="empty-state"><h2>{{ pageTitle }}</h2><p>Chưa có dữ liệu để hiển thị.</p><button nz-button nzType="primary" type="button" (click)="navigate($event, '/dashboard')">Về Team Dashboard</button></div></ng-template>
+    </div>
+  </main>
+
+  <div class="drawer-backdrop" *ngIf="selectedTask" (click)="closeTask()"></div>
+  <aside class="task-drawer" *ngIf="selectedTask as task" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-header"><div><small>Chi tiết task</small><h2 id="drawer-title">{{ task.title }}</h2></div><button type="button" aria-label="Đóng chi tiết task" (click)="closeTask()">×</button></div>
+    <div class="drawer-body"><div class="drawer-badges"><span class="badge" [ngClass]="task.difficulty.toLowerCase()">{{ task.difficulty }}</span><span class="badge" [ngClass]="task.tone">{{ task.status }}</span><span class="badge transferred" *ngIf="task.transferred">Nhận làm thay</span></div><h3>Mô tả</h3><p>{{ task.description }}</p><h3>Deadline</h3><p class="deadline">{{ task.deadline }}</p><p class="drawer-note" *ngIf="task.transferred">Chưa tính điểm · Chờ TL nghiệm thu</p></div>
+    <div class="drawer-footer"><button nz-button type="button" (click)="closeTask()">Đóng</button></div>
+  </aside>
+</div>
