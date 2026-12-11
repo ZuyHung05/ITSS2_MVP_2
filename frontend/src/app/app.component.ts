@@ -1,65 +1,36 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { HttpClient, provideHttpClient } from '@angular/common/http';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+import { inviteMatchesAccount, localReturnUrl } from './phase1.util';
 
-interface TaskRow {
-  title: string;
-  difficulty: 'HARD' | 'MEDIUM' | 'EASY';
-  status: string;
-  deadline: string;
-  action: string;
-  tone: 'danger' | 'warning' | 'info' | 'success' | 'neutral';
-  transferred?: boolean;
-  needsHelp?: boolean;
-  description: string;
-}
-
-@Component({
-  selector: 'app-root',
-  standalone: true,
-  imports: [CommonModule, NzButtonModule],
-  templateUrl: './app.component.html',
-  styleUrl: './app.component.less'
-})
-export class AppComponent {
-  readonly navigation = [
-    { path: '/dashboard', label: 'Team Dashboard' },
-    { path: '/my-tasks', label: 'My Tasks' },
-    { path: '/support-workspace', label: 'Support Workspace' },
-    { path: '/contributions', label: 'My Contributions' },
-    { path: '/members', label: 'Members' }
-  ];
-
-  readonly tasks: TaskRow[] = [
-    { title: 'Hoàn thiện luồng chấp nhận lời mời qua token', difficulty: 'HARD', status: 'Quá hạn', deadline: 'Trễ 2 ngày', action: 'Chi tiết', tone: 'danger', needsHelp: true, description: 'Kiểm tra token một lần dùng, hết hạn và quyền vào đúng Workspace.' },
-    { title: 'Tích hợp bộ lọc ưu tiên task trên Team Dashboard', difficulty: 'HARD', status: 'Cần sửa', deadline: '14/12 · 23:59', action: 'Chi tiết', tone: 'warning', transferred: true, description: 'Sắp xếp task quá hạn lên đầu, task DONE xuống cuối và giữ một dòng cho mỗi task.' },
-    { title: 'Xây dựng form tạo kế hoạch task', difficulty: 'MEDIUM', status: 'Chờ TL duyệt', deadline: '16/12 · 23:59', action: 'Chi tiết', tone: 'info', description: 'Form gồm tên, mô tả, đầu ra, ngày bắt đầu, deadline và độ khó.' },
-    { title: 'Kiểm tra giao diện mobile', difficulty: 'EASY', status: 'Đang làm', deadline: '18/12 · 23:59', action: 'Chi tiết', tone: 'neutral', description: 'Kiểm tra viewport 390×844, sidebar dạng menu và drawer toàn màn hình.' },
-    { title: 'Thiết lập cấu trúc cơ sở dữ liệu', difficulty: 'EASY', status: 'DONE', deadline: '10/12 · 23:59', action: 'Chi tiết', tone: 'success', description: 'Migration đã được TL nghiệm thu.' }
-  ];
-
-  activePath = this.navigation.some(item => item.path === window.location.pathname) ? window.location.pathname : '/dashboard';
-  menuOpen = false;
-  selectedTask: TaskRow | null = null;
-
-  get pageTitle(): string {
-    return this.navigation.find(item => item.path === this.activePath)?.label ?? 'Team Dashboard';
-  }
-
-  get doneCount(): number { return this.tasks.filter(task => task.status === 'DONE').length; }
-  get submittedCount(): number { return this.tasks.filter(task => task.status === 'Chờ TL duyệt').length; }
-
-  navigate(event: Event, path: string): void {
-    event.preventDefault();
-    history.pushState({}, '', path);
-    this.activePath = path;
-    this.menuOpen = false;
-    this.selectedTask = null;
-  }
-
-  @HostListener('window:popstate')
-  onPopState(): void { this.activePath = window.location.pathname; }
-
-  openTask(task: TaskRow): void { this.selectedTask = task; }
-  closeTask(): void { this.selectedTask = null; }
+@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule],templateUrl:'./app.component.html',styleUrl:'./app.component.less'})
+export class AppComponent implements OnInit {
+  path=location.pathname; loading=false; menuOpen=false; modal=false; busy=false; error=''; success=''; email=''; password=''; displayName=''; workspaceName=''; inviteEmail=''; inviteLink=''; token=new URLSearchParams(location.search).get('token')||'';
+  user:any=null; workspaces:any[]=[]; members:any[]=[]; invitations:any[]=[]; preview:any=null; workspaceId=''; role='';
+  readonly navigation=[{path:'/dashboard',label:'Team Dashboard'},{path:'/my-tasks',label:'My Tasks'},{path:'/support-workspace',label:'Support Workspace'},{path:'/contributions',label:'My Contributions'},{path:'/members',label:'Members'}];
+  constructor(private http:HttpClient, private cd:ChangeDetectorRef) {}
+  get auth(){return !!localStorage.getItem('hanare_token')}
+  get lead(){return this.role==='LEAD'}
+  get inviteEmailMismatch(){return !!this.user && !!this.preview && !inviteMatchesAccount(this.preview.invitedEmail,this.user.email)}
+  private url(p:string){return 'http://127.0.0.1:8080/api'+p}
+  private opts(){return {headers:{Authorization:'Bearer '+localStorage.getItem('hanare_token')}}}
+  private request(method:string,p:string,body?:any){return this.http.request<any>(method,this.url(p),{...this.opts(),body}).toPromise()}
+  private fail(e:any){this.error=e?.error?.detail||e?.error?.message||e?.statusText||'Có lỗi xảy ra. Thử lại.'; this.busy=false}
+  async ngOnInit(){await this.load();this.cd.detectChanges()}
+  async load(){this.loading=true;this.error='';if(!this.auth && this.path!=='/login' && this.path!=='/register' && this.path!=='/invitations/accept'){sessionStorage.setItem('returnUrl',location.pathname+location.search);this.go('/login');return;} if(this.path==='/invitations/accept'){try{this.preview=await this.request('GET','/invitations/preview?token='+encodeURIComponent(this.token))}catch(e){this.fail(e)} }
+    if(this.auth){try{this.user=await this.request('GET','/auth/me'); this.workspaces=await this.request('GET','/workspaces'); if(this.path.includes('/workspaces/')&&this.path.endsWith('/members')) this.workspaceId=this.path.split('/')[2]; else this.workspaceId=localStorage.getItem('hanare_workspace')||this.workspaces[0]?.id||''; this.role=this.workspaces.find(w=>w.id===this.workspaceId)?.role||''; if(this.path.endsWith('/members')) await this.loadMembers()}catch(e){localStorage.removeItem('hanare_token');this.user=null;this.fail(e)}} this.loading=false;this.cd.detectChanges(); }
+  go(path:string){history.pushState({},'',path);this.path=location.pathname;this.token=new URLSearchParams(location.search).get('token')||this.token;this.menuOpen=false;this.error='';this.success='';this.cd.detectChanges();this.load().finally(()=>this.cd.detectChanges())}
+  @HostListener('window:popstate') pop(){this.path=location.pathname;this.load().finally(()=>this.cd.detectChanges())}
+  selectWorkspace(id:string){localStorage.setItem('hanare_workspace',id);this.workspaceId=id;this.role=this.workspaces.find(w=>w.id===id)?.role||'';this.go('/workspaces/'+id+'/members')}
+  async authSubmit(register:boolean){if(this.busy)return;this.busy=true;this.error='';try{if(register){await this.request('POST','/auth/register',{email:this.email,password:this.password,displayName:this.displayName});this.go('/login');this.success='Đăng ký thành công. Hãy đăng nhập.'}else{const r=await this.request('POST','/auth/login',{email:this.email,password:this.password});localStorage.setItem('hanare_token',r.accessToken);this.user=r.user;this.go(localReturnUrl(sessionStorage.getItem('returnUrl')));sessionStorage.removeItem('returnUrl')}}catch(e){this.fail(e)}finally{this.busy=false;this.cd.detectChanges()}}
+  async createWorkspace(){if(this.busy)return;this.busy=true;this.error='';try{const w=await this.request('POST','/workspaces',{name:this.workspaceName});this.modal=false;this.workspaceName='';this.workspaces=[w,...this.workspaces];this.selectWorkspace(w.id)}catch(e){this.fail(e)}finally{this.busy=false;this.cd.detectChanges()}}
+  async loadMembers(){if(!this.workspaceId)return;try{this.members=await this.request('GET','/workspaces/'+this.workspaceId+'/members');this.invitations=this.lead?await this.request('GET','/workspaces/'+this.workspaceId+'/invitations'):[]}catch(e){this.fail(e)}}
+  async invite(){if(this.busy)return;this.busy=true;this.error='';try{const r=await this.request('POST','/workspaces/'+this.workspaceId+'/invitations',{email:this.inviteEmail});this.inviteLink=r.inviteLink||'';this.inviteEmail='';await this.loadMembers();this.success='Đã tạo lời mời'}catch(e){this.fail(e)}finally{this.busy=false;this.cd.detectChanges()}}
+  async changeInvite(i:any,resend:boolean){this.busy=true;try{const r=await this.request(resend?'POST':'DELETE','/workspaces/'+this.workspaceId+'/invitations/'+i.id+(resend?'/resend':''));this.inviteLink=r?.inviteLink||'';await this.loadMembers()}catch(e){this.fail(e)}finally{this.busy=false;this.cd.detectChanges()}}
+  async respond(accept:boolean){if(this.busy)return;this.busy=true;this.error='';try{const r=await this.request('POST','/invitations/'+(accept?'accept':'decline'),{token:this.token});if(accept){localStorage.setItem('hanare_workspace',r.workspaceId);this.go('/workspaces/'+r.workspaceId+'/members')}else{this.go('/workspaces');this.success='Đã từ chối lời mời'}}catch(e){this.fail(e)}finally{this.busy=false;this.cd.detectChanges()}}
+  loginForInvite(){sessionStorage.setItem('returnUrl',location.pathname+location.search);this.go('/login')}
+  logout(){localStorage.removeItem('hanare_token');this.go('/login')}
 }

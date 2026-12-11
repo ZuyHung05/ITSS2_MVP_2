@@ -1,18 +1,132 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { test } from '@playwright/test';
-
-const routes = (process.env.PLAYWRIGHT_ROUTES ?? '/dashboard,/my-tasks')
-  .split(',')
-  .map((route) => route.trim())
-  .filter(Boolean);
-
-for (const route of routes) {
-  test(`capture ${route}`, async ({ page }, testInfo) => {
-    await page.goto(route, { waitUntil: 'networkidle' });
-    const name = route === '/' ? 'home' : route.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9-_]+/gi, '-');
-    const directory = join('..', '.scratch', 'screenshots', testInfo.project.name);
-    await mkdir(directory, { recursive: true });
-    await page.screenshot({ path: join(directory, `${name}.png`), fullPage: true });
-  });
+import { expect, test } from '@playwright/test';
+const root = join('..', '.scratch', 'screenshots');
+const workspace = '20000000-0000-4000-8000-000000000001';
+const password = process.env.DEV_SEED_PASSWORD || 'Hanare@123';
+async function shot(page:any, name:string, project:string) {
+  const directory=join(root,project); await mkdir(directory,{recursive:true});
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await page.screenshot({path:join(directory,`${name}.png`),fullPage:true});
 }
+async function login(page:any, email:string) {
+  await page.goto('/login');
+  await page.getByRole('textbox',{name:'Email'}).fill(email);
+  await page.getByLabel('Mật khẩu').fill(password);
+  await page.getByRole('button',{name:'Đăng nhập'}).click();
+  await expect(page).toHaveURL(/workspaces/);
+}
+test('Phase 1 screens and real data',async({page,request},info)=>{
+  const project=info.project.name;
+  await page.goto('/login'); await shot(page,'login',project);
+  await page.goto('/register'); await shot(page,'register',project);
+  await login(page,'tl@hanare.local');
+  await expect(page.getByText('Hanare Demo')).toBeVisible(); await shot(page,'workspaces',project);
+  await page.getByRole('button',{name:'Tạo Workspace'}).first().click();
+  await expect(page.getByText('Tên Workspace')).toBeVisible(); await shot(page,'workspace-create-modal',project);
+  await page.getByRole('button',{name:'Hủy'}).click();
+  await page.goto(`/workspaces/${workspace}/members`);
+  await expect(page.getByText('Seed Member 5')).toBeVisible();
+  await expect(page.getByText('pending@example.test')).toBeVisible();
+  await shot(page,'members-lead',project);
+  await page.evaluate(()=>localStorage.removeItem('hanare_token'));
+  await login(page,'member1@hanare.local');
+  await page.goto(`/workspaces/${workspace}/members`);
+  await expect(page.getByText('Seed Member 5')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Gửi lời mời'})).toHaveCount(0);
+  await shot(page,'members-member',project);
+  await request.post('http://127.0.0.1:8080/api/auth/register',{data:{email:'pending@example.test',displayName:'Pending Invite',password}});
+  await page.evaluate(()=>localStorage.removeItem('hanare_token'));
+  await login(page,'pending@example.test');
+  await page.goto('/invitations/accept?token=phase1-pending-test-token');
+  await expect(page.getByText('pending@example.test')).toBeVisible(); await shot(page,'invitation-valid',project);
+  await page.goto('/invitations/accept?token=phase1-expired-test-token');
+  await expect(page.getByText('Liên kết không còn hiệu lực')).toBeVisible(); await shot(page,'invitation-expired-410',project);
+  const r=await request.get('http://127.0.0.1:8080/api/invitations/preview?token=phase1-expired-test-token');
+  expect(r.status()).toBe(410);
+});
+test('register, create, invite and accept through real API', async ({request}) => {
+  const email=`phase1-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`;
+  const register=await request.post('http://127.0.0.1:8080/api/auth/register',{data:{email,displayName:'Phase 1 E2E',password}});
+  expect(register.status()).toBe(201);
+  const login=await request.post('http://127.0.0.1:8080/api/auth/login',{data:{email,password}});
+  expect(login.status()).toBe(200);
+  const token=(await login.json()).accessToken;
+  const headers={Authorization:`Bearer ${token}`};
+  const me=await request.get('http://127.0.0.1:8080/api/auth/me',{headers});
+  expect((await me.json()).email).toBe(email);
+  const created=await request.post('http://127.0.0.1:8080/api/workspaces',{headers,data:{name:'Phase 1 E2E'}});
+  expect(created.status()).toBe(201);
+  const id=(await created.json()).id;
+  const members=await request.get(`http://127.0.0.1:8080/api/workspaces/${id}/members`,{headers});
+  expect((await members.json()).filter((m:any)=>m.role==='LEAD')).toHaveLength(1);
+  const invited=`invite-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`;
+  const invite=await request.post(`http://127.0.0.1:8080/api/workspaces/${id}/invitations`,{headers,data:{email:invited}});
+  expect(invite.status()).toBe(201);
+  const link=(await invite.json()).inviteLink;
+  expect(link).toContain('/invitations/accept?token=');
+  const inviteToken=new URL(link).searchParams.get('token');
+  const preview=await request.get(`http://127.0.0.1:8080/api/invitations/preview?token=${inviteToken}`);
+  expect((await preview.json()).invitedEmail).toBe(invited);
+  const wrong=await request.post('http://127.0.0.1:8080/api/invitations/accept',{headers,data:{token:inviteToken}});
+  expect(wrong.status()).toBe(403);
+  await request.post('http://127.0.0.1:8080/api/auth/register',{data:{email:invited,displayName:'Invited E2E',password}});
+  const invitedLogin=await request.post('http://127.0.0.1:8080/api/auth/login',{data:{email:invited,password}});
+  const invitedHeaders={Authorization:`Bearer ${(await invitedLogin.json()).accessToken}`};
+  const accepted=await request.post('http://127.0.0.1:8080/api/invitations/accept',{headers:invitedHeaders,data:{token:inviteToken}});
+  expect(accepted.status()).toBe(200);
+  const again=await request.post('http://127.0.0.1:8080/api/invitations/accept',{headers:invitedHeaders,data:{token:inviteToken}});
+  expect(again.status()).toBe(410);
+});
+test('authorization and invitation lifecycle',async({request})=>{
+  const api='http://127.0.0.1:8080/api';
+  const unauthorized=await request.get(`${api}/workspaces`);
+  expect(unauthorized.status()).toBe(401);
+  const leadEmail=`lead-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`;
+  await request.post(`${api}/auth/register`,{data:{email:leadEmail,displayName:'Lifecycle Lead',password}});
+  const leadLogin=await request.post(`${api}/auth/login`,{data:{email:leadEmail,password}});
+  const leadHeaders={Authorization:`Bearer ${(await leadLogin.json()).accessToken}`};
+  const created=await request.post(`${api}/workspaces`,{headers:leadHeaders,data:{name:'Lifecycle E2E'}});
+  const lifecycleWorkspace=(await created.json()).id;
+  const memberLogin=await request.post(`${api}/auth/login`,{data:{email:'member1@hanare.local',password}});
+  const memberHeaders={Authorization:`Bearer ${(await memberLogin.json()).accessToken}`};
+  const forbidden=await request.post(`${api}/workspaces/${workspace}/invitations`,{headers:memberHeaders,data:{email:'forbidden@example.test'}});
+  expect(forbidden.status()).toBe(403);
+  const email=`lifecycle-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`;
+  const first=await request.post(`${api}/workspaces/${lifecycleWorkspace}/invitations`,{headers:leadHeaders,data:{email}});
+  expect(first.status()).toBe(201);
+  const firstInvite=await first.json();
+  const duplicate=await request.post(`${api}/workspaces/${lifecycleWorkspace}/invitations`,{headers:leadHeaders,data:{email}});
+  expect(duplicate.status()).toBe(409);
+  const resent=await request.post(`${api}/workspaces/${lifecycleWorkspace}/invitations/${firstInvite.id}/resend`,{headers:leadHeaders});
+  expect(resent.status()).toBe(200);
+  const oldToken=new URL(firstInvite.inviteLink).searchParams.get('token');
+  expect((await request.get(`${api}/invitations/preview?token=${oldToken}`)).status()).toBe(410);
+  const next=await resent.json();
+  const revoked=await request.delete(`${api}/workspaces/${lifecycleWorkspace}/invitations/${next.id}`,{headers:leadHeaders});
+  expect(revoked.status()).toBe(204);
+  const nextToken=new URL(next.inviteLink).searchParams.get('token');
+  expect((await request.get(`${api}/invitations/preview?token=${nextToken}`)).status()).toBe(410);
+});
+test('concurrent acceptance and decline use each token once',async({request})=>{
+  const api='http://127.0.0.1:8080/api';
+  const unique=Date.now()+'-'+Math.random().toString(36).slice(2);
+  const leadEmail=`race-lead-${unique}@example.test`;
+  const memberEmail=`race-member-${unique}@example.test`;
+  const declinedEmail=`race-decline-${unique}@example.test`;
+  for(const email of [leadEmail,memberEmail,declinedEmail]) expect((await request.post(`${api}/auth/register`,{data:{email,displayName:email,password}})).status()).toBe(201);
+  async function headers(email:string){const r=await request.post(`${api}/auth/login`,{data:{email,password}});return {Authorization:`Bearer ${(await r.json()).accessToken}`}}
+  const lead=await headers(leadEmail), member=await headers(memberEmail), declined=await headers(declinedEmail);
+  const created=await request.post(`${api}/workspaces`,{headers:lead,data:{name:'Race E2E'}});
+  const id=(await created.json()).id;
+  const invitation=await request.post(`${api}/workspaces/${id}/invitations`,{headers:lead,data:{email:memberEmail}});
+  const token=new URL((await invitation.json()).inviteLink).searchParams.get('token');
+  const outcomes=await Promise.all([1,2].map(()=>request.post(`${api}/invitations/accept`,{headers:member,data:{token}})));
+  expect(outcomes.map(r=>r.status()).sort()).toEqual([200,410]);
+  const members=await request.get(`${api}/workspaces/${id}/members`,{headers:lead});
+  expect((await members.json()).filter((m:any)=>m.email===memberEmail)).toHaveLength(1);
+  const declining=await request.post(`${api}/workspaces/${id}/invitations`,{headers:lead,data:{email:declinedEmail}});
+  const declineToken=new URL((await declining.json()).inviteLink).searchParams.get('token');
+  expect((await request.post(`${api}/invitations/decline`,{headers:declined,data:{token:declineToken}})).status()).toBe(204);
+  expect((await request.get(`${api}/invitations/preview?token=${declineToken}`)).status()).toBe(410);
+});

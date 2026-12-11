@@ -9,3 +9,12 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+    locations: classpath:db/migration
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev,test
+  flyway:
+    locations: classpath:db/migration,classpath:db/phase1

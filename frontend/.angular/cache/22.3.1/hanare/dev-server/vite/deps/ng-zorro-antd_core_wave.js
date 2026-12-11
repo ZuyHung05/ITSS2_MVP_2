@@ -1,0 +1,1 @@
+export { t as NZ_WAVE_GLOBAL_CONFIG, n as NZ_WAVE_GLOBAL_DEFAULT_CONFIG, r as NzWaveDirective, i as NzWaveModule, a as NzWaveRenderer, o as provideNzWave } from "./ng-zorro-antd-core-wave-CBKgEa7f.js";
