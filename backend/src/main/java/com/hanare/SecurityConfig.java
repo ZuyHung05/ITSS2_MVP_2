@@ -40,15 +40,20 @@ public class SecurityConfig {
     @Bean org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
         var config = new org.springframework.web.cors.CorsConfiguration();
         config.setAllowedOrigins(java.util.List.of("http://127.0.0.1:4200", "http://localhost:4200"));
-        config.setAllowedMethods(java.util.List.of("GET", "POST", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type"));
+        config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type", "Idempotency-Key"));
         var source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
     }
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
     @Bean SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        return http.csrf(c -> c.disable()).cors(c -> {}).exceptionHandling(e -> e.authenticationEntryPoint((request,response,exception) -> response.sendError(401))).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        return http.csrf(c -> c.disable()).cors(c -> {}).exceptionHandling(e -> e.authenticationEntryPoint((request,response,exception) -> {
+            response.setStatus(401);
+            response.setContentType("application/json");
+            response.setCharacterEncoding("UTF-8");
+            response.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"detail\":\"UNAUTHENTICATED\",\"fieldErrors\":[]}");
+        })).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/health", "/api/auth/register", "/api/auth/login", "/api/invitations/preview").permitAll()
                 .anyRequest().authenticated())

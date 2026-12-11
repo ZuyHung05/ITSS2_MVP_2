@@ -1,0 +1,1 @@
+export { t as DEFAULT_TWOTONE_COLOR, n as NZ_ICONS, r as NZ_ICONS_PATCH, i as NZ_ICONS_USED_BY_ZORRO, a as NZ_ICON_DEFAULT_TWOTONE_COLOR, o as NzIconDirective, s as NzIconModule, c as NzIconPatchService, l as NzIconService, u as provideNzIcons, d as provideNzIconsPatch } from "./ng-zorro-antd-icon-CsiD8B6Q.js";

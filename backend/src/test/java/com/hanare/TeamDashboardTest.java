@@ -1,0 +1,140 @@
+package com.hanare;
+
+import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest
+@ActiveProfiles("test")
+class TeamDashboardTest {
+    @Autowired TeamDashboardController api;
+    @Autowired TaskSubmissionController submissions;
+    @Autowired TaskReviewController reviews;
+    @Autowired JdbcTemplate db;
+    static final UUID W=UUID.fromString("20000000-0000-4000-8000-000000000001");
+    static final UUID TL=UUID.fromString("10000000-0000-4000-8000-000000000001");
+    static final UUID MEMBER=UUID.fromString("10000000-0000-4000-8000-000000000002");
+    static UsernamePasswordAuthenticationToken as(UUID id) { return new UsernamePasswordAuthenticationToken(id,null,List.of()); }
+    @Test void countsOnlyApprovedAndKeepsOverdueHelpAsOneTask() {
+        var result=api.dashboard(W,null,null,as(TL));
+        var progress=(Map<?,?>)result.get("progress");
+        assertEquals(7,progress.get("total"));
+        assertEquals(1,progress.get("done"));
+        assertEquals(1,result.get("overdueCount"));
+        assertEquals(1,result.get("helpCount"));
+        var tasks=(List<Map<String,Object>>)result.get("priorityTasks");
+        assertEquals("Overdue and needs help",tasks.get(0).get("title"));
+        assertEquals(true,tasks.get(0).get("hasHelp"));
+        assertTrue(tasks.indexOf(tasks.stream().filter(t->"Helper needs revision".equals(t.get("title"))).findFirst().orElseThrow())
+            < tasks.indexOf(tasks.stream().filter(t->"Helper submitted".equals(t.get("title"))).findFirst().orElseThrow()));
+        assertTrue(tasks.indexOf(tasks.stream().filter(t->"Helper submitted".equals(t.get("title"))).findFirst().orElseThrow())
+            < tasks.indexOf(tasks.stream().filter(t->"Open support task".equals(t.get("title"))).findFirst().orElseThrow()));
+        assertEquals("Helper accepted",tasks.get(tasks.size()-1).get("title"));
+        var members=(List<Map<String,Object>>)result.get("memberCards");
+        assertEquals("yellow",members.stream().filter(m->MEMBER.equals(m.get("id"))).findFirst().orElseThrow().get("risk"));
+    }
+    @Test void memberCannotSelectAnotherMembersTasks() {
+        UUID other=UUID.fromString("10000000-0000-4000-8000-000000000003");
+        assertThrows(ResponseStatusException.class,()->api.dashboard(W,null,other,as(MEMBER)));
+        var own=api.dashboard(W,null,null,as(MEMBER));
+        assertTrue(((List<?>)own.get("memberCards")).isEmpty());
+        assertThrows(ResponseStatusException.class,()->api.reviewQueue(W,as(MEMBER)));
+        assertTrue(api.reviewQueue(W,as(TL)).stream().anyMatch(t->"Helper submitted".equals(t.get("title"))));
+        assertTrue(api.memberTasks(W,MEMBER,as(TL)).stream().anyMatch(t->"Draft task".equals(t.get("title"))));
+    }
+    @Test @Transactional void emptyWorkspaceDoesNotClaimFullProgress(){
+        UUID fresh=UUID.randomUUID();
+        db.update("INSERT INTO workspace(id,name,tl_user_id) VALUES(?, 'Empty dashboard test', ?)",fresh,TL);
+        var result=api.dashboard(fresh,null,null,as(TL));
+        var progress=(Map<?,?>)result.get("progress");
+        assertEquals(0,progress.get("done"));assertEquals(0,progress.get("total"));assertNull(progress.get("percent"));
+        assertTrue(((List<?>)result.get("priorityTasks")).isEmpty());
+    }
+    @Test @Transactional void missingReportDoesNotTurnGreenCardYellow(){
+        UUID checkpoint=UUID.fromString("50000000-0000-4000-8000-000000000002");
+        UUID member=UUID.fromString("10000000-0000-4000-8000-000000000003");
+        db.update("INSERT INTO checkpoint_report(id,checkpoint_id,user_id,status) VALUES(?,?,?,'MISSING')",UUID.randomUUID(),checkpoint,member);
+        var cards=(List<Map<String,Object>>)api.dashboard(W,checkpoint,null,as(TL)).get("memberCards");
+        var card=cards.stream().filter(c->member.equals(c.get("id"))).findFirst().orElseThrow();
+        assertEquals("green",card.get("risk"));assertEquals(true,card.get("missingReport"));
+    }
+    @Test @Transactional void threeOverdueTasksTurnMemberCardRed(){
+        UUID module=UUID.fromString("40000000-0000-4000-8000-000000000001");
+        for(int i=0;i<2;i++)db.update("""
+            INSERT INTO task(id,workspace_id,module_id,title,start_at,deadline_at,current_deadline_at,
+              difficulty,plan_status,work_status,original_assignee_user_id,current_assignee_user_id)
+            VALUES(?,?,?, 'Additional overdue',now()-interval '10 days',now()-interval '1 day',now()-interval '1 day',
+              'EASY','APPROVED','TODO',?,?)
+            """,UUID.randomUUID(),W,module,MEMBER,MEMBER);
+        var cards=(List<Map<String,Object>>)api.dashboard(W,null,null,as(TL)).get("memberCards");
+        var card=cards.stream().filter(c->MEMBER.equals(c.get("id"))).findFirst().orElseThrow();
+        assertEquals("red",card.get("risk"));assertEquals(3,card.get("overdueCount"));
+    }
+    @Test @Transactional void progressWeightsApprovedTasksEquallyAndExcludesDrafts(){
+        UUID w=UUID.randomUUID(),module=UUID.randomUUID();
+        db.update("INSERT INTO workspace(id,name,tl_user_id) VALUES(?, 'KPI fixture', ?)",w,TL);
+        db.update("INSERT INTO workspace_member(workspace_id,user_id,role) VALUES(?,?,'MEMBER')",w,MEMBER);
+        db.update("INSERT INTO module(id,workspace_id,title,assignee_user_id) VALUES(?,?, 'KPI module', ?)",module,w,MEMBER);
+        String[] plans={"APPROVED","APPROVED","APPROVED","APPROVED","DRAFT","DRAFT"};
+        String[] works={"DONE","DONE","SUBMITTED","TODO","TODO","TODO"};
+        String[] difficulties={"HARD","EASY","MEDIUM","HARD","EASY","MEDIUM"};
+        for(int i=0;i<6;i++)db.update("""
+            INSERT INTO task(id,workspace_id,module_id,title,start_at,deadline_at,current_deadline_at,
+              difficulty,plan_status,work_status,original_assignee_user_id,current_assignee_user_id)
+            VALUES(?,?,?, ?,now(),now()+interval '2 days',now()+interval '2 days',?,?,?, ?,?)
+            """,UUID.randomUUID(),w,module,"KPI task "+i,difficulties[i],plans[i],works[i],MEMBER,MEMBER);
+        var data=api.dashboard(w,null,null,as(TL));
+        assertEquals(Map.of("done",2,"total",4,"percent",50),data.get("progress"));
+        assertEquals(1,data.get("pendingReviewCount"));
+    }
+
+    @Test @Transactional void legacySubmittedTaskStaysInItsSubmissionCheckpointWithoutDuplicateAggregateRows(){
+        UUID current=UUID.fromString("50000000-0000-4000-8000-000000000002");
+        UUID overdue=UUID.fromString("60000000-0000-4000-8000-000000000004");
+        UUID anotherMember=UUID.fromString("10000000-0000-4000-8000-000000000003");
+        db.update("INSERT INTO help_request(id,task_id,requester_id,private_reason,status) VALUES(?,?,?,'Another private reason','OPEN')",
+            UUID.randomUUID(),overdue,anotherMember);
+        var all=api.dashboard(W,null,null,as(TL));
+        assertEquals(7,((Map<?,?>)all.get("progress")).get("total"));
+        assertEquals(1,all.get("overdueCount"));
+        assertEquals(1,all.get("helpCount"));
+        assertEquals(2,all.get("pendingReviewCount"));
+        var filtered=api.dashboard(W,current,null,as(TL));
+        @SuppressWarnings("unchecked") var rows=(List<Map<String,Object>>)filtered.get("priorityTasks");
+        assertFalse(rows.stream().anyMatch(t->"Ordinary submitted".equals(t.get("title"))));
+        assertFalse(rows.stream().anyMatch(t->"Helper submitted".equals(t.get("title"))));
+        assertEquals(rows.size(),rows.stream().map(t->t.get("id")).distinct().count());
+    }
+
+    @Test @Transactional void lateSubmissionKeepsItsLateBadgeAfterLaterReview(){
+        UUID task=UUID.randomUUID(),module=UUID.fromString("40000000-0000-4000-8000-000000000001");
+        UUID checkpoint=UUID.fromString("50000000-0000-4000-8000-000000000002");
+        db.update("""
+            INSERT INTO task(id,workspace_id,module_id,title,start_at,deadline_at,current_deadline_at,
+              difficulty,plan_status,work_status,original_assignee_user_id,current_assignee_user_id)
+            VALUES(?,?,?,'Late submission fixture',now()-interval '10 days',now()-interval '1 day',
+              now()-interval '1 day','EASY','APPROVED','IN_PROGRESS',?,?)
+            """,task,W,module,MEMBER,MEMBER);
+        var submitted=submissions.submit(W,task,UUID.randomUUID().toString(),
+            new TaskSubmissionController.SubmissionInput(0L,"Late evidence","https://example.test/late"),as(MEMBER));
+        var before=(List<Map<String,Object>>)api.dashboard(W,null,null,as(TL)).get("priorityTasks");
+        var row=before.stream().filter(t->task.equals(t.get("id"))).findFirst().orElseThrow();
+        assertEquals(true,row.get("submittedLate"));assertEquals(false,row.get("overdue"));
+        db.update("UPDATE checkpoint SET status='CLOSED' WHERE id=?",checkpoint);
+        reviews.review(W,(UUID)submitted.get("submissionId"),UUID.randomUUID().toString(),
+            new TaskReviewController.ReviewInput(1L,"ACCEPTED",null,null),as(TL));
+        var after=(List<Map<String,Object>>)api.dashboard(W,null,null,as(TL)).get("priorityTasks");
+        var accepted=after.stream().filter(t->task.equals(t.get("id"))).findFirst().orElseThrow();
+        assertEquals("DONE",accepted.get("workStatus"));assertEquals(true,accepted.get("submittedLate"));
+        assertEquals(false,accepted.get("overdue"));
+    }
+}

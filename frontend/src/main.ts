@@ -1,5 +1,6 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { AppComponent } from './app/app.component';
-bootstrapApplication(AppComponent,{providers:[provideAnimations(),provideHttpClient()]}).catch(console.error);
+import { idempotencyInterceptor } from './app/idempotency.interceptor';
+bootstrapApplication(AppComponent,{providers:[provideAnimations(),provideHttpClient(withInterceptors([idempotencyInterceptor]))]}).catch(console.error);

@@ -5,11 +5,14 @@ import { HttpClient, provideHttpClient } from '@angular/common/http';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { inviteMatchesAccount, localReturnUrl } from './phase1.util';
+import { MyTasksComponent } from './my-tasks.component';
+import { TeamDashboardComponent } from './team-dashboard.component';
 
-@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule],templateUrl:'./app.component.html',styleUrl:'./app.component.less'})
+@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule,MyTasksComponent,TeamDashboardComponent],templateUrl:'./app.component.html',styleUrl:'./app.component.less'})
 export class AppComponent implements OnInit {
   path=location.pathname; loading=false; menuOpen=false; modal=false; busy=false; error=''; success=''; email=''; password=''; displayName=''; workspaceName=''; inviteEmail=''; inviteLink=''; inviteGone=false; token=new URLSearchParams(location.search).get('token')||'';
   user:any=null; workspaces:any[]=[]; members:any[]=[]; invitations:any[]=[]; preview:any=null; workspaceId=''; role='';
+  notifications:any[]=[];notificationOpen=false;
   readonly navigation=[{path:'/dashboard',label:'Team Dashboard'},{path:'/my-tasks',label:'My Tasks'},{path:'/support-workspace',label:'Support Workspace'},{path:'/contributions',label:'My Contributions'},{path:'/members',label:'Members'}];
   constructor(private http:HttpClient, private cd:ChangeDetectorRef) {}
   get auth(){return !!localStorage.getItem('hanare_token')}
@@ -26,7 +29,7 @@ export class AppComponent implements OnInit {
   private fail(e:any){this.error=e?.error?.detail||e?.error?.message||e?.statusText||'Có lỗi xảy ra. Thử lại.'; this.busy=false}
   async ngOnInit(){await this.load();this.cd.detectChanges()}
   async load(){this.loading=true;this.error='';this.inviteGone=false;if(!this.auth && this.path!=='/login' && this.path!=='/register' && this.path!=='/invitations/accept'){sessionStorage.setItem('returnUrl',location.pathname+location.search);this.go('/login');return;} if(this.path==='/invitations/accept'){try{this.preview=await this.request('GET','/invitations/preview?token='+encodeURIComponent(this.token))}catch(e:any){if(e?.status===410){this.inviteGone=true;this.error=''}else this.fail(e)} }
-    if(this.auth){try{this.user=await this.request('GET','/auth/me'); this.workspaces=await this.request('GET','/workspaces'); if(this.path.includes('/workspaces/')&&this.path.endsWith('/members')) this.workspaceId=this.path.split('/')[2]; else this.workspaceId=localStorage.getItem('hanare_workspace')||this.workspaces[0]?.id||''; this.role=this.workspaces.find(w=>w.id===this.workspaceId)?.role||''; if(this.path.endsWith('/members')) await this.loadMembers()}catch(e){localStorage.removeItem('hanare_token');this.user=null;this.fail(e)}} this.loading=false;this.cd.detectChanges(); }
+    if(this.auth){try{this.user=await this.request('GET','/auth/me'); this.workspaces=await this.request('GET','/workspaces'); if(this.path.includes('/workspaces/')&&this.path.endsWith('/members')) this.workspaceId=this.path.split('/')[2]; else this.workspaceId=localStorage.getItem('hanare_workspace')||this.workspaces[0]?.id||''; this.role=this.workspaces.find(w=>w.id===this.workspaceId)?.role||''; if(this.path.endsWith('/members')) await this.loadMembers();if(this.workspaceId)await this.loadNotifications()}catch(e){localStorage.removeItem('hanare_token');this.user=null;this.fail(e)}} this.loading=false;this.cd.detectChanges(); }
   go(path:string){history.pushState({},'',path);this.path=location.pathname;this.token=new URLSearchParams(location.search).get('token')||this.token;this.menuOpen=false;this.error='';this.success='';this.cd.detectChanges();this.load().finally(()=>this.cd.detectChanges())}
   @HostListener('window:popstate') pop(){this.path=location.pathname;this.load().finally(()=>this.cd.detectChanges())}
   selectWorkspace(id:string){localStorage.setItem('hanare_workspace',id);this.workspaceId=id;this.role=this.workspaces.find(w=>w.id===id)?.role||'';this.go('/workspaces/'+id+'/members')}
@@ -38,4 +41,7 @@ export class AppComponent implements OnInit {
   async respond(accept:boolean){if(this.busy)return;this.busy=true;this.error='';try{const r=await this.request('POST','/invitations/'+(accept?'accept':'decline'),{token:this.token});if(accept){localStorage.setItem('hanare_workspace',r.workspaceId);this.go('/workspaces/'+r.workspaceId+'/members')}else{this.go('/workspaces');this.success='Đã từ chối lời mời'}}catch(e){this.fail(e)}finally{this.busy=false;this.cd.detectChanges()}}
   loginForInvite(){sessionStorage.setItem('returnUrl',location.pathname+location.search);this.go('/login')}
   logout(){localStorage.removeItem('hanare_token');this.go('/login')}
+  get unreadCount(){return this.notifications.filter(n=>!n.readAt).length}
+  async loadNotifications(){try{const all:any[]=[];for(let page=0;;page++){const result=await this.request('GET',`/workspaces/${this.workspaceId}/notifications?page=${page}&size=100`);all.push(...result.items);if(all.length>=result.total||result.items.length===0)break}this.notifications=all}catch{this.notifications=[]}}
+  async readNotification(n:any){try{await this.request('POST',`/workspaces/${this.workspaceId}/notifications/${n.id}/read`,{});n.readAt=new Date().toISOString()}catch(e){this.fail(e)}this.cd.detectChanges()}
 }

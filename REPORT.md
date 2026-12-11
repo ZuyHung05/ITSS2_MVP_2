@@ -26,3 +26,21 @@ Có thể đổi toàn bộ mật khẩu mẫu bằng `DEV_SEED_PASSWORD`. Tài 
 - `cd frontend && npm run build && npm test`: build đạt, 2 unit test đạt.
 - `cd frontend && npx playwright test`: 8 test đạt ở desktop/mobile. `webServer` tự bật backend profile `dev` và Angular, rồi tự tắt. Test bao gồm đăng ký/đăng nhập, tạo Workspace, phân quyền, invite/resend/revoke, accept/decline, 410 và hai accept đồng thời.
 - Ảnh thật trong `.scratch/screenshots/desktop/` và `.scratch/screenshots/mobile/`, tương ứng 1440×900 và 390×844. Mỗi thư mục có: `login.png`, `register.png`, `workspaces.png`, `workspace-create-modal.png`, `members-lead.png`, `members-member.png`, `invitation-valid.png`, `invitation-expired-410.png` (tổng 16 ảnh).
+
+## Phase 2 — Quyết định thiết kế
+
+Đã rà soát và cập nhật `.scratch/PHASE2_SPEC.md` và 8 ticket `.scratch/issues-phase2/`. Phần này ghi quyết định MVP theo AGENTS.md; tiến độ triển khai và kiểm chứng hiện tại nằm trong `REPORT_PHASE2.md`.
+
+- Migration mới phân theo lát cắt V5 trở đi, không sửa V1–V4. `current_deadline_at` là hạn hiệu lực duy nhất; `deadline_at` giữ hạn gốc sau duyệt đầu, lịch sử deadline và snapshot đầy đủ bảo toàn dữ liệu kỳ trước. Không thêm hạn follow-up thứ ba.
+- Snapshot plan/submission/report, idempotency lưu DB, Workspace lock và Clock phía server xử lý retry/biên kỳ; báo cáo cùng ID được sửa trước close, khóa sau close. Nộp khi hạn vẫn ở kỳ đã đóng cần TL chốt hạn xử lý tiếp; không tự đổi hạn. Lịch MVP chỉ cấu hình lần đầu; đổi lịch là mở rộng sau.
+- Evidence MVP là HTTPS link, không upload file. Drawer Member SUBMITTED/DONE loại form/nút sửa khỏi DOM; TL có form review riêng cho task người khác SUBMITTED thuộc kỳ đã đóng. DONE hiển thị điểm thực tế trong ledger, không suy từ points_percent.
+- Chọn Slack cho reminder chung qua cấu hình theo Workspace; dev/test dùng fake adapter. In-app là nguồn truy vết; summary/help riêng chỉ inbox TL. Outbox không cam kết exactly-once bên ngoài khi timeout không xác định; trạng thái UNKNOWN cần xử lý riêng.
+- Backend hiện chưa có service nghiệm thu: Phase 2 phải xây mới; acceptance của Helper hợp lệ ghi +P_t duy nhất trong cùng transaction, không trừ điểm cũ. Có điểm vào TL đăng support OPEN với mô tả công khai riêng; offer/bàn giao thuộc Solution 2.
+- Người dùng đã chốt **1B/2A/3 đồng ý/4A**: TL không nhận task trong MVP; KPI toàn Workspace DONE/approved với trọng số bằng nhau; risk đỏ ≥3 quá hạn, vàng 1–2 hoặc cần sửa/help, xanh không có dấu hiệu, trung tính thiếu dữ liệu. Thiếu báo cáo chỉ badge riêng, không đổi màu. Không còn gate reviewer độc lập/KPI/risk. Vai trò xét theo Workspace; dữ liệu TL task legacy giữ nguyên và chỉ đọc.
+- V2 có checkpoint cách 14 ngày và submission gắn kỳ cũ không khớp thời gian; giữ nguyên legacy, không giả snapshot lịch sử từ task hiện tại. Dùng fixture Phase 2 riêng cho test thời gian chuẩn.
+
+- Phạm vi 4A đã chốt: Phase 2 đăng support OPEN từ Dashboard và dùng chung My Tasks/checkpoint/nghiệm thu cho Helper đã bàn giao. Đề nghị nhận, chọn Helper, bàn giao và màn My Contributions ở phase sau; không tự mở rộng thành toàn Solution 2. Ledger tối thiểu khi nghiệm thu Helper giữ nguyên bất biến +P_t, không trừ điểm cũ. TL vẫn nhận nhắc checkpoint/tổng hợp nhưng không cần gửi báo cáo cá nhân.
+
+## Phase 2 — Tiến độ kiểm chứng
+
+Chi tiết triển khai, giới hạn còn lại và kết quả test ở `REPORT_PHASE2.md`. Ảnh desktop 1440×900 và mobile 390×844 nằm trong `.scratch/screenshots-phase2/desktop/` và `.scratch/screenshots-phase2/mobile/`: `my-tasks.png`, `drawer-qua-han.png`, `drawer-can-sua.png`, `drawer-submitted.png`, `drawer-done.png`, `bao-cao-checkpoint.png`, `team-dashboard-tl.png`, `team-dashboard-member.png`, `team-dashboard-kpi-50.png`, `duyet-ke-hoach.png`, `nghiem-thu.png`, `lich-checkpoint.png`, `my-tasks-empty.png`, `my-tasks-error.png` (28 ảnh). Ảnh Drawer được chụp sau khi panel vào đúng viewport. Flyway V5–V12 giữ nguyên V1–V4; đã kiểm tra nâng DB tạm từ V4 lên V12. Backend 55/55 test, frontend build và 10/10 unit test, Playwright mặc định 28/28 bài, mutation E2E trên DB PostgreSQL tạm 7/7 bài desktop và 7/7 bài mobile. Cả tám ticket đã được đánh dấu đủ 86/86 acceptance criteria chức năng/test. HTTP contract §9.3 đã chuẩn hóa; service và worker Phase 2 dùng JPA repository, gồm native query cho snapshot/phân kỳ; một số response vẫn dựng Map trước khi trả JSON.

@@ -20,9 +20,9 @@ class MigrationSmokeTest {
     void seedContainsCoreRecords() {
         assertEquals(6, jdbc.queryForObject("SELECT count(*) FROM users WHERE id::text LIKE '10000000-0000-4000-8000-00000000000_'", Integer.class));
         assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM workspace WHERE id::text LIKE '20000000-0000-4000-8000-00000000000_'", Integer.class));
-        assertEquals(11, jdbc.queryForObject("SELECT count(*) FROM task", Integer.class));
-        assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM checkpoint", Integer.class));
-        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM point_ledger", Integer.class));
+        assertEquals(11, jdbc.queryForObject("SELECT count(*) FROM task WHERE id::text LIKE '60000000-0000-4000-8000-0000000000__'", Integer.class));
+        assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM checkpoint WHERE id::text LIKE '50000000-0000-4000-8000-00000000000_'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM point_ledger WHERE id='f0000000-0000-4000-8000-000000000001'", Integer.class));
         assertEquals(100, jdbc.queryForObject("""
             SELECT sum(points_percent) FROM task
             WHERE workspace_id = '20000000-0000-4000-8000-000000000001'

@@ -1,5 +1,5 @@
-import { Ei as performanceMarkFeature, Fn as Injectable, Ll as ɵɵinject, Nl as ɵɵdefineInjectable, Pl as ɵɵdefineInjector, Pn as Inject, Vc as NgZone, Wi as setClassMetadata, Yc as RuntimeError, ar as RendererFactory2, bu as _defineProperty, fc as _objectWithoutProperties, io as ɵɵdefineNgModule, mc as ANIMATION_MODULE_TYPE, ml as inject, qn as NgModule, yc as DOCUMENT, yu as _objectSpread2 } from "./core-BETz00my.js";
-import { d as DomRendererFactory2, r as BrowserModule } from "./_browser-chunk-CEwwWGH1.js";
+import { Ei as performanceMarkFeature, Fn as Injectable, Jl as _defineProperty, Ll as ɵɵinject, Nl as ɵɵdefineInjectable, Pl as ɵɵdefineInjector, Pn as Inject, Vc as NgZone, Wi as setClassMetadata, Yc as RuntimeError, ar as RendererFactory2, fc as _objectWithoutProperties, io as ɵɵdefineNgModule, mc as ANIMATION_MODULE_TYPE, ml as inject, ql as _objectSpread2, qn as NgModule, yc as DOCUMENT } from "./core-D-y2s1QM.js";
+import { d as DomRendererFactory2, r as BrowserModule } from "./_browser-chunk-CzXOmrpC.js";
 // node_modules/@angular/animations/fesm2022/_private_export-chunk.mjs
 /**
 * @license Angular v22.3.3

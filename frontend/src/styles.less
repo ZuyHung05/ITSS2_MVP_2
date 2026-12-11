@@ -19,3 +19,9 @@ button, input { font: inherit; }
 .ant-modal-wrap .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 .ant-modal-wrap { display: flex; align-items: center; justify-content: center; }
 .ant-modal-wrap .ant-modal { top: auto; margin: 0 auto; padding-bottom: 0; }
+/* Shared CDK modal surface; all Phase 2 dialogs use the same opaque layer. */
+.cdk-overlay-backdrop.ant-modal-mask,.ant-modal-mask{background-color:rgba(15,23,42,.55)!important}
+.ant-modal-wrap{position:fixed;inset:0;overflow-y:auto}
+.ant-modal-wrap .ant-modal-content{background:#fff!important;opacity:1}
+.ant-modal-wrap .ant-modal-body{background:#fff}
+@media(max-width:700px){.ant-modal-wrap{padding:16px 0}.ant-modal-wrap .ant-modal{max-height:calc(100vh - 32px);overflow-y:auto}}
