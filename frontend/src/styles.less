@@ -5,3 +5,17 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; overflow-x: hidden; }
 button, input { font: inherit; }
+
+/* NG-ZORRO renders the modal under body, outside app-root style encapsulation. */
+.ant-modal-mask { background: rgba(15, 23, 42, .38) !important; }
+.ant-modal-wrap .ant-modal { width: min(640px, calc(100vw - 32px)) !important; max-width: calc(100vw - 32px); }
+.ant-modal-wrap .ant-modal-content { border-radius: 6px; border: 1px solid #e8e8e8; overflow: hidden; box-shadow: 0 20px 48px rgba(15, 23, 42, .22); }
+.ant-modal-wrap .ant-modal-header { border-bottom: 1px solid #e8e8e8; padding: 18px 24px; }
+.ant-modal-wrap .ant-modal-body { padding: 20px 24px 24px; }
+.ant-modal-wrap .ant-modal-body label { display: block; margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #262626; }
+.ant-modal-wrap .ant-modal-body input { display: block; width: 100%; height: 40px; margin-top: 8px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 12px; }
+.ant-modal-wrap .ant-modal-body input:focus { outline: 2px solid #91d5ff; border-color: #108ee9; }
+.ant-modal-wrap .ant-modal-body .required { color: #be123c; }
+.ant-modal-wrap .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.ant-modal-wrap { display: flex; align-items: center; justify-content: center; }
+.ant-modal-wrap .ant-modal { top: auto; margin: 0 auto; padding-bottom: 0; }

@@ -8,19 +8,24 @@ import { inviteMatchesAccount, localReturnUrl } from './phase1.util';
 
 @Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule],templateUrl:'./app.component.html',styleUrl:'./app.component.less'})
 export class AppComponent implements OnInit {
-  path=location.pathname; loading=false; menuOpen=false; modal=false; busy=false; error=''; success=''; email=''; password=''; displayName=''; workspaceName=''; inviteEmail=''; inviteLink=''; token=new URLSearchParams(location.search).get('token')||'';
+  path=location.pathname; loading=false; menuOpen=false; modal=false; busy=false; error=''; success=''; email=''; password=''; displayName=''; workspaceName=''; inviteEmail=''; inviteLink=''; inviteGone=false; token=new URLSearchParams(location.search).get('token')||'';
   user:any=null; workspaces:any[]=[]; members:any[]=[]; invitations:any[]=[]; preview:any=null; workspaceId=''; role='';
   readonly navigation=[{path:'/dashboard',label:'Team Dashboard'},{path:'/my-tasks',label:'My Tasks'},{path:'/support-workspace',label:'Support Workspace'},{path:'/contributions',label:'My Contributions'},{path:'/members',label:'Members'}];
   constructor(private http:HttpClient, private cd:ChangeDetectorRef) {}
   get auth(){return !!localStorage.getItem('hanare_token')}
   get lead(){return this.role==='LEAD'}
+  get inWorkspace(){return this.path!=='/workspaces' && !!this.workspaceId}
+  get currentWorkspaceName(){return this.workspaces.find(w=>w.id===this.workspaceId)?.name || 'Workspace'}
+  get roleLabel(){return this.role==='LEAD'?'TL':this.role==='MEMBER'?'Member':''}
+  statusLabel(status:string){return ({PENDING:'Đang chờ',ACCEPTED:'Đã chấp nhận',DECLINED:'Đã từ chối',EXPIRED:'Hết hạn',REVOKED:'Đã thu hồi'} as Record<string,string>)[status]||status}
+  statusClass(status:string){return 'invite-status-'+status.toLowerCase()}
   get inviteEmailMismatch(){return !!this.user && !!this.preview && !inviteMatchesAccount(this.preview.invitedEmail,this.user.email)}
   private url(p:string){return 'http://127.0.0.1:8080/api'+p}
   private opts(){return {headers:{Authorization:'Bearer '+localStorage.getItem('hanare_token')}}}
   private request(method:string,p:string,body?:any){return this.http.request<any>(method,this.url(p),{...this.opts(),body}).toPromise()}
   private fail(e:any){this.error=e?.error?.detail||e?.error?.message||e?.statusText||'Có lỗi xảy ra. Thử lại.'; this.busy=false}
   async ngOnInit(){await this.load();this.cd.detectChanges()}
-  async load(){this.loading=true;this.error='';if(!this.auth && this.path!=='/login' && this.path!=='/register' && this.path!=='/invitations/accept'){sessionStorage.setItem('returnUrl',location.pathname+location.search);this.go('/login');return;} if(this.path==='/invitations/accept'){try{this.preview=await this.request('GET','/invitations/preview?token='+encodeURIComponent(this.token))}catch(e){this.fail(e)} }
+  async load(){this.loading=true;this.error='';this.inviteGone=false;if(!this.auth && this.path!=='/login' && this.path!=='/register' && this.path!=='/invitations/accept'){sessionStorage.setItem('returnUrl',location.pathname+location.search);this.go('/login');return;} if(this.path==='/invitations/accept'){try{this.preview=await this.request('GET','/invitations/preview?token='+encodeURIComponent(this.token))}catch(e:any){if(e?.status===410){this.inviteGone=true;this.error=''}else this.fail(e)} }
     if(this.auth){try{this.user=await this.request('GET','/auth/me'); this.workspaces=await this.request('GET','/workspaces'); if(this.path.includes('/workspaces/')&&this.path.endsWith('/members')) this.workspaceId=this.path.split('/')[2]; else this.workspaceId=localStorage.getItem('hanare_workspace')||this.workspaces[0]?.id||''; this.role=this.workspaces.find(w=>w.id===this.workspaceId)?.role||''; if(this.path.endsWith('/members')) await this.loadMembers()}catch(e){localStorage.removeItem('hanare_token');this.user=null;this.fail(e)}} this.loading=false;this.cd.detectChanges(); }
   go(path:string){history.pushState({},'',path);this.path=location.pathname;this.token=new URLSearchParams(location.search).get('token')||this.token;this.menuOpen=false;this.error='';this.success='';this.cd.detectChanges();this.load().finally(()=>this.cd.detectChanges())}
   @HostListener('window:popstate') pop(){this.path=location.pathname;this.load().finally(()=>this.cd.detectChanges())}
