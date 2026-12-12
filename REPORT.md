@@ -44,3 +44,17 @@ Có thể đổi toàn bộ mật khẩu mẫu bằng `DEV_SEED_PASSWORD`. Tài 
 ## Phase 2 — Tiến độ kiểm chứng
 
 Chi tiết triển khai, giới hạn còn lại và kết quả test ở `REPORT_PHASE2.md`. Ảnh desktop 1440×900 và mobile 390×844 nằm trong `.scratch/screenshots-phase2/desktop/` và `.scratch/screenshots-phase2/mobile/`: `my-tasks.png`, `drawer-qua-han.png`, `drawer-can-sua.png`, `drawer-submitted.png`, `drawer-done.png`, `bao-cao-checkpoint.png`, `team-dashboard-tl.png`, `team-dashboard-member.png`, `team-dashboard-kpi-50.png`, `duyet-ke-hoach.png`, `nghiem-thu.png`, `lich-checkpoint.png`, `my-tasks-empty.png`, `my-tasks-error.png` (28 ảnh). Ảnh Drawer được chụp sau khi panel vào đúng viewport. Flyway V5–V12 giữ nguyên V1–V4; đã kiểm tra nâng DB tạm từ V4 lên V12. Backend 55/55 test, frontend build và 10/10 unit test, Playwright mặc định 28/28 bài, mutation E2E trên DB PostgreSQL tạm 7/7 bài desktop và 7/7 bài mobile. Cả tám ticket đã được đánh dấu đủ 86/86 acceptance criteria chức năng/test. HTTP contract §9.3 đã chuẩn hóa; service và worker Phase 2 dùng JPA repository, gồm native query cho snapshot/phân kỳ; một số response vẫn dựng Map trước khi trả JSON.
+
+## Phase 3 — Đặc tả và quyết định kỹ thuật
+
+- Đã đối chiếu yêu cầu Solution 2, UI guidelines/hai mẫu HTML, schema V1–V12, seed/fixture và code/test Phase 1/2. Thiết kế ở `.scratch/PHASE3_SPEC.md`; 7 ticket dọc DB + BE + FE + Test ở `.scratch/issues-phase3/`, DAG `01 → 02 → 03 → 04 → 05 → 06 → 07`.
+- Tái sử dụng support_post/offer/handoff/point_ledger V1, seed S2 V2, publish và review/ledger nguyên tử Phase 2. Không sửa migration V1–V12 hoặc fixture cũ; schema và fixture bổ sung dùng Flyway version nối tiếp, fixture mới chỉ dev/test. Giữ Hibernate validate/PostgreSQL local qua env.
+- “Đánh giá hỗ trợ” dùng review đầu ra Solution 1; không thêm rating, bảng xếp hạng, màn Helper hay review S2 riêng. Scope/offer/consent có version và audit; bàn giao đổi current assignee của cùng task, không đổi điểm xác nhận. Bàn giao lại dùng vòng mới, bảo toàn lịch sử và không sửa snapshot checkpoint đã đóng.
+- MVP chỉ chuyển khi người đang phụ trách đã xác nhận đúng phương án; không suy ra đồng thuận từ Help hoặc mất liên lạc. Ngoại lệ chuyển khi không phản hồi vẫn chờ PO (G2). Deadline phải thuộc lịch checkpoint hợp lệ; schema chưa có hạn cuối dự án nên không tự đặt (G3).
+- Công thức P_t và khởi tạo quỹ thật vẫn chờ PO (G1), không tự áp trọng số 1/2/3. Luồng S2 dùng P_t dương đã xác lập, tổng quỹ ≤100; task mới hiện mặc định 0 cần hiển thị chưa xác lập quỹ, chưa thể bàn giao có điểm. Không phân bổ lại seed hoặc cấp thêm 100% mỗi checkpoint.
+- My Contributions lấy điểm xác nhận từ ledger thực tế (hiện code chỉ ghi cho Helper), không tự gán điểm ordinary DONE. Phần 100/N dùng snapshot phân công gốc có nguồn; legacy thiếu dữ liệu hiện UNKNOWN, không đếm membership hiện tại để giả lịch sử. Fixture mới có N=5 rõ ràng. Mở rộng allocator/điểm ordinary cần quyết định riêng, không âm thầm thay rule Phase 2.
+- UI giữ canvas #f5f7fa, card #ffffff, border #e8e8e8, primary #108ee9, badge pastel, density/drawer hai mẫu chuẩn và modal CDK global đã fix Phase 2. Kiểm chứng triển khai và ảnh thật được cập nhật trong `REPORT_PHASE3.md`.
+
+## Phase 3 — cập nhật triển khai
+
+Chi tiết triển khai, kiểm thử, ảnh thật và các gate G1/G2/G3 tại `REPORT_PHASE3.md`.

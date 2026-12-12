@@ -16,7 +16,7 @@ export class TeamDashboardComponent implements OnChanges {
   data:DashboardDto|null=null; error=''; busy=false; memberId=''; priorityPage=0;planOpen=false; plans:PlanRevisionDto[]=[]; planComment='';
   reviewOpen=false; reviewing:(DashboardTaskDto&{submission:SubmissionDto})|null=null; reviewDecision='ACCEPTED'; reviewComment=''; nextDeadline='';
   private reviewRetry:{body:string;key:string}|null=null;
-  supportOpen=false;supportTask:DashboardTaskDto|null=null;publicDescription='';
+  supportOpen=false;supportTask:DashboardTaskDto|null=null;supportDetail:TaskDetailDto|null=null;publicDescription='';
   scheduleOpen=false;scheduleWeekday=5;scheduleTime='23:59';scheduleZone='Asia/Ho_Chi_Minh';
   followOpen=false;followTask:DashboardTaskDto|null=null;followDeadline='';followComment='';
   helpOpen=false;helpRequests:HelpRequestDto[]=[];
@@ -44,7 +44,12 @@ export class TeamDashboardComponent implements OnChanges {
   async decidePlan(p:PlanRevisionDto,approve:boolean){if(this.busy)return;if(!approve&&!this.planComment.trim()){this.error='Nhập nhận xét khi trả lại kế hoạch.';return}this.busy=true;try{await firstValueFrom(this.http.post(this.api(`/plan-revisions/${p.id}/${approve?'approve':'request-revision'}`),approve?{}:{comment:this.planComment},this.options()));this.planComment='';await this.openPlans();await this.load()}catch(e){this.error=this.message(e)}finally{this.busy=false;this.cd.detectChanges()}}
   async openReview(t:DashboardTaskDto){try{const submissions=await this.phase2Api.listAll<SubmissionDto>(this.api(`/tasks/${t.id}/submissions`),this.options().headers);this.reviewing={...t,submission:submissions[0]};this.reviewDecision='ACCEPTED';this.reviewComment='';this.nextDeadline='';this.reviewRetry=null;this.reviewOpen=true}catch(e){this.error=this.message(e)}this.cd.detectChanges()}
   async submitReview(){if(!this.reviewing||this.busy)return;if(this.reviewDecision!=='ACCEPTED'&&(!this.reviewComment.trim()||!this.nextDeadline)){this.error='Nhập nhận xét và hạn xử lý tiếp.';return}this.busy=true;try{const body={expectedVersion:this.reviewing.version,decision:this.reviewDecision,comment:this.reviewComment,nextDeadlineAt:this.reviewDecision==='ACCEPTED'?null:new Date(this.nextDeadline).toISOString()};const fingerprint=JSON.stringify(body);if(this.reviewRetry?.body!==fingerprint)this.reviewRetry={body:fingerprint,key:crypto.randomUUID()};await firstValueFrom(this.http.post(this.api(`/submissions/${this.reviewing.submission.id}/reviews`),body,{headers:{...this.options().headers,'Idempotency-Key':this.reviewRetry!.key}}));this.reviewRetry=null;this.reviewOpen=false;await this.load()}catch(e){this.error=this.message(e)}finally{this.busy=false;this.cd.detectChanges()}}
-  openSupport(t:DashboardTaskDto){this.supportTask=t;this.publicDescription='';this.supportOpen=true}
+  async openSupport(t:DashboardTaskDto){
+    this.supportTask=t;this.supportDetail=null;this.publicDescription='';this.error='';
+    try{this.supportDetail=await firstValueFrom(this.http.get<TaskDetailDto>(this.api(`/tasks/${t.id}`),this.options()));this.supportOpen=true}
+    catch(e){this.error=this.message(e)}
+    this.cd.detectChanges();
+  }
   async publishSupport(){if(!this.supportTask||this.busy)return;if(this.publicDescription.trim().length<10){this.error='Mô tả công khai cần ít nhất 10 ký tự.';return}this.busy=true;try{await firstValueFrom(this.http.post(this.api(`/tasks/${this.supportTask.id}/support-post`),{expectedVersion:this.supportTask.version,publicDescription:this.publicDescription},this.options()));this.supportOpen=false;await this.load()}catch(e){this.error=this.message(e)}finally{this.busy=false;this.cd.detectChanges()}}
   async saveSchedule(){if(this.busy)return;this.busy=true;try{await firstValueFrom(this.http.put(this.api('/checkpoint-schedule'),{weekday:Number(this.scheduleWeekday),localTime:this.scheduleTime,timezoneId:this.scheduleZone},this.options()));this.scheduleOpen=false;await this.load()}catch(e){this.error=this.message(e)}finally{this.busy=false;this.cd.detectChanges()}}
   openFollow(t:DashboardTaskDto){this.followTask=t;this.followDeadline='';this.followComment='';this.followOpen=true}

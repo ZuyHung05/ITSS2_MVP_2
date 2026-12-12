@@ -42,6 +42,8 @@ class Phase2DeadlineAndSupportTest {
         var before=db.queryForMap("SELECT current_assignee_user_id,current_deadline_at,points_percent FROM task WHERE id=?",TASK);
         var r=posts.publish(W,TASK,new TaskSupportPostController.PostInput(version,"Public request for task support"),as(TL));
         assertEquals("OPEN",r.get("status"));
+        assertEquals(0,r.get("version"));
+        assertEquals(1,r.get("scopeRevision"));
         assertEquals("Public request for task support",db.queryForObject("SELECT public_description FROM support_post WHERE task_id=?",String.class,TASK));
         var after=db.queryForMap("SELECT current_assignee_user_id,current_deadline_at,points_percent FROM task WHERE id=?",TASK);
         assertEquals(before,after);

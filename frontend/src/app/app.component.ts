@@ -7,8 +7,9 @@ import { NzModalModule } from 'ng-zorro-antd/modal';
 import { inviteMatchesAccount, localReturnUrl } from './phase1.util';
 import { MyTasksComponent } from './my-tasks.component';
 import { TeamDashboardComponent } from './team-dashboard.component';
+import { Phase3Component } from './phase3.component';
 
-@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule,MyTasksComponent,TeamDashboardComponent],templateUrl:'./app.component.html',styleUrl:'./app.component.less'})
+@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule,MyTasksComponent,TeamDashboardComponent,Phase3Component],templateUrl:'./app.component.html',styleUrl:'./app.component.less'})
 export class AppComponent implements OnInit {
   path=location.pathname; loading=false; menuOpen=false; modal=false; busy=false; error=''; success=''; email=''; password=''; displayName=''; workspaceName=''; inviteEmail=''; inviteLink=''; inviteGone=false; token=new URLSearchParams(location.search).get('token')||'';
   user:any=null; workspaces:any[]=[]; members:any[]=[]; invitations:any[]=[]; preview:any=null; workspaceId=''; role='';
@@ -42,6 +43,7 @@ export class AppComponent implements OnInit {
   loginForInvite(){sessionStorage.setItem('returnUrl',location.pathname+location.search);this.go('/login')}
   logout(){localStorage.removeItem('hanare_token');this.go('/login')}
   get unreadCount(){return this.notifications.filter(n=>!n.readAt).length}
-  async loadNotifications(){try{const all:any[]=[];for(let page=0;;page++){const result=await this.request('GET',`/workspaces/${this.workspaceId}/notifications?page=${page}&size=100`);all.push(...result.items);if(all.length>=result.total||result.items.length===0)break}this.notifications=all}catch{this.notifications=[]}}
+  async loadNotifications(){try{const result=await this.request('GET',`/workspaces/${this.workspaceId}/notifications`);this.notifications=Array.isArray(result)?result:(result?.items||[])}catch{this.notifications=[]}}
+  openNotification(n:any){let payload:any={};try{payload=typeof n.payload==='string'?JSON.parse(n.payload):n.payload||{}}catch{}this.notificationOpen=false;if(payload.postId){location.href='/support-workspace?postId='+encodeURIComponent(payload.postId)}else if(payload.taskId){location.href='/my-tasks?taskId='+encodeURIComponent(payload.taskId)}this.cd.detectChanges()}
   async readNotification(n:any){try{await this.request('POST',`/workspaces/${this.workspaceId}/notifications/${n.id}/read`,{});n.readAt=new Date().toISOString()}catch(e){this.fail(e)}this.cd.detectChanges()}
 }

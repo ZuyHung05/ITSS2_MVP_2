@@ -94,13 +94,22 @@ public class SubmissionReviewService {
         if(accepted) {
             int handoff=db.queryForObject("""
                 SELECT count(*) FROM task_handoff h JOIN support_offer o ON o.id=h.offer_id
-                WHERE h.task_id=? AND h.to_user_id=? AND o.status='SELECTED'
+                WHERE h.id=(SELECT newest.id FROM task_handoff newest WHERE newest.task_id=?
+                    ORDER BY newest.confirmed_at DESC,newest.id DESC LIMIT 1)
+                  AND h.to_user_id=? AND o.status='SELECTED'
                 """,Integer.class,taskId,assignee);
             BigDecimal points=(BigDecimal)row.get("points_percent");
             if(handoff>0 && assignee.equals(submitter) && points.signum()>0) {
                 db.update("INSERT INTO point_ledger(id,task_id,review_id,beneficiary_user_id,points_percent) VALUES(?,?,?,?,?)",UUID.randomUUID(),taskId,reviewId,assignee,points);
-                db.update("UPDATE support_post SET status='COMPLETED' WHERE task_id=? AND status='ASSIGNED'",taskId);
+                db.update("UPDATE support_post SET status='COMPLETED',proposed_offer_id=NULL,version=version+1 WHERE task_id=? AND status IN ('ASSIGNED','OPEN')",taskId);
+                db.update("UPDATE support_offer SET status='NOT_SELECTED',version=version+1 WHERE post_id IN (SELECT id FROM support_post WHERE task_id=?) AND status='PENDING'",taskId);
                 award=points;
+                UUID original=(UUID)row.get("original_assignee_user_id");
+                if(!original.equals(assignee)) db.update("INSERT INTO app_notification(id,workspace_id,recipient_user_id,type,dedupe_key,payload_json) VALUES(?,?,?,'SUPPORT_REVIEW',?,?::jsonb) ON CONFLICT(dedupe_key) DO NOTHING",
+                    UUID.randomUUID(),workspaceId,original,"support-review:"+reviewId+":"+original,write(Map.of("taskId",taskId,"reviewId",reviewId)));
+            } else {
+                db.update("UPDATE support_post SET status='CANCELLED' WHERE task_id=? AND status='OPEN'",taskId);
+                db.update("UPDATE support_offer SET status='NOT_SELECTED',version=version+1 WHERE post_id IN (SELECT id FROM support_post WHERE task_id=?) AND status='PENDING'",taskId);
             }
         }
         db.update("INSERT INTO app_notification(id,workspace_id,recipient_user_id,type,dedupe_key,payload_json) VALUES(?,?,?,'TASK_REVIEW',?,?::jsonb) ON CONFLICT(dedupe_key) DO NOTHING",

@@ -48,7 +48,7 @@ public class CheckpointReportService {
               rt.declared_state AS "declaredState",rt.progress_note AS "progressNote",rt.blocker_note AS "blockerNote"
             FROM checkpoint c JOIN task t ON t.workspace_id=c.workspace_id
             LEFT JOIN LATERAL (SELECT x.id,x.result_text,x.evidence_url FROM task_submission x
-              WHERE x.task_id=t.id AND x.checkpoint_id=c.id ORDER BY x.submitted_at DESC,x.id DESC LIMIT 1) s ON true
+              WHERE x.task_id=t.id AND x.checkpoint_id=c.id AND x.submitted_by=t.current_assignee_user_id ORDER BY x.submitted_at DESC,x.id DESC LIMIT 1) s ON true
             LEFT JOIN checkpoint_report r ON r.checkpoint_id=c.id AND r.user_id=?
             LEFT JOIN checkpoint_report_task rt ON rt.report_id=r.id AND rt.task_id=t.id
             WHERE c.id=? AND c.workspace_id=? AND t.current_assignee_user_id=? AND t.plan_status='APPROVED'

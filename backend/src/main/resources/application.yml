@@ -17,4 +17,4 @@ spring:
     activate:
       on-profile: dev,test
   flyway:
-    locations: classpath:db/migration,classpath:db/phase1,classpath:db/phase2
+    locations: classpath:db/migration,classpath:db/phase1,classpath:db/phase2,classpath:db/phase3
