@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -36,8 +47,8 @@ class NotificationServiceTest {
 
     @Test @Transactional void onlyLeadCanConfigureWorkspaceSlackChannel(){
         String key="phase2-test-"+UUID.randomUUID();
-        assertEquals(403,assertThrows(ResponseStatusException.class,()->notifications.configureSlackChannel(W,new SlackChannelController.SlackInput(key,true),MEMBER)).getStatusCode().value());
-        var result=notifications.configureSlackChannel(W,new SlackChannelController.SlackInput(key,true),TL);
+        assertEquals(403,assertThrows(ResponseStatusException.class,()->notifications.configureSlackChannel(W,new SlackChannelSlackInput(key,true),MEMBER)).getStatusCode().value());
+        var result=notifications.configureSlackChannel(W,new SlackChannelSlackInput(key,true),TL);
         assertEquals(key,result.get("destinationKey"));
         assertEquals(key,notifications.slackChannel(W,TL).get("destinationKey"));
         assertEquals(403,assertThrows(ResponseStatusException.class,()->notifications.slackChannel(W,MEMBER)).getStatusCode().value());

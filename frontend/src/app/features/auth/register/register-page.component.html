@@ -1,0 +1,11 @@
+<div class="auth-page" *ngIf="path==='/login'||path==='/register'">
+  <div class="auth-card"><div class="brand">H <span>HANARE</span></div><h1>{{path==='/login'?'Đăng nhập':'Tạo tài khoản'}}</h1><p>Không gian làm việc của nhóm bạn</p>
+    <form (ngSubmit)="authSubmit(path==='/register')">
+      <label *ngIf="path==='/register'">Tên hiển thị<input name="displayName" [(ngModel)]="displayName" required></label>
+      <label>Email<input name="email" type="email" [(ngModel)]="email" required></label>
+      <label>Mật khẩu<input name="password" type="password" [(ngModel)]="password" minlength="8" required></label>
+      <div class="error" *ngIf="error">{{error}}</div><div class="success" *ngIf="success">{{success}}</div>
+      <button nz-button nzType="primary" [disabled]="busy" type="submit">{{path==='/login'?'Đăng nhập':'Đăng ký'}}</button>
+    </form><a (click)="go(path==='/login'?'/register':'/login')">{{path==='/login'?'Chưa có tài khoản? Đăng ký':'Đã có tài khoản? Đăng nhập'}}</a>
+  </div>
+</div>

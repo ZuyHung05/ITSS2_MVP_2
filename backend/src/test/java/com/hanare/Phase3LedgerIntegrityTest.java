@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -38,7 +49,7 @@ import org.springframework.transaction.support.TransactionTemplate;
   db.execute("DROP FUNCTION IF EXISTS phase3_test_fail_notification()");
   db.execute("CREATE FUNCTION phase3_test_fail_notification() RETURNS trigger AS $$ BEGIN IF NEW.type='SUPPORT_REVIEW' THEN RAISE EXCEPTION 'phase3 injected failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql");
   db.execute("CREATE TRIGGER phase3_test_fail_notification BEFORE INSERT ON app_notification FOR EACH ROW EXECUTE FUNCTION phase3_test_fail_notification()");
-  var input=new TaskReviewController.ReviewInput(0L,"ACCEPTED",null,null);
+  var input=new TaskReviewReviewInput(0L,"ACCEPTED",null,null);
   try {
    assertThrows(Exception.class,()->reviews.review(W,SUB,"phase3-fault-"+UUID.randomUUID(),input,new UsernamePasswordAuthenticationToken(TL,null)));
    assertEquals("SUBMITTED",db.queryForObject("SELECT work_status FROM task WHERE id=?",String.class,TASK));

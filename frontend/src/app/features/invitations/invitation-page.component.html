@@ -1,0 +1,9 @@
+<div class="auth-page" *ngIf="path==='/invitations/accept'">
+  <div class="auth-card"><div class="brand">H <span>HANARE</span></div><h1>Lời mời tham gia</h1><div class="error" *ngIf="inviteGone">Liên kết lời mời đã hết hạn, bị thu hồi hoặc đã được sử dụng. Vui lòng liên hệ Trưởng nhóm để nhận lời mời mới.</div><button *ngIf="inviteGone" nz-button (click)="go(auth?'/workspaces':'/login')">{{auth?'Về danh sách Workspace':'Đi tới Đăng nhập'}}</button><div class="error" *ngIf="error && !inviteGone">{{error}}</div>
+    <ng-container *ngIf="preview"><p><strong>{{preview.inviterName}}</strong> mời bạn vào Workspace</p><h2>{{preview.workspaceName}}</h2><p>Dành cho {{preview.invitedEmail}}</p>
+      <div class="error" *ngIf="inviteEmailMismatch">Hãy đăng nhập bằng {{preview.invitedEmail}} để phản hồi lời mời.</div>
+      <div class="actions" *ngIf="auth&&!inviteEmailMismatch"><button nz-button nzType="primary" [disabled]="busy" (click)="respond(true)">Chấp nhận</button><button nz-button [disabled]="busy" (click)="respond(false)">Từ chối</button></div>
+      <div *ngIf="!auth"><p>Đăng nhập hoặc tạo tài khoản để phản hồi.</p><button nz-button nzType="primary" (click)="loginForInvite()">Đăng nhập</button><a (click)="loginForInvite();go('/register')">Tạo tài khoản</a></div>
+    </ng-container>
+  </div>
+</div>

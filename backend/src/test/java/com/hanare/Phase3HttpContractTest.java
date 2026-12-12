@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -15,7 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test") class Phase3HttpContractTest {
- @Autowired MockMvc mvc; @Autowired SecurityConfig security; @Autowired JdbcTemplate db; @Autowired Phase3Controller api;
+ @Autowired MockMvc mvc; @Autowired SecurityConfig security; @Autowired JdbcTemplate db; @Autowired SupportWorkspaceService api;
  static final String W="23000000-0000-4000-8000-000000000001",P="c3000000-0000-4000-8000-000000000001";
  static final UUID TL=UUID.fromString("10000000-0000-4000-8000-000000000001"),ORIGINAL=UUID.fromString("10000000-0000-4000-8000-000000000002"),HELPER=UUID.fromString("10000000-0000-4000-8000-000000000003"),OTHER=UUID.fromString("10000000-0000-4000-8000-000000000004");
  private String bearer(UUID user){return "Bearer "+security.token(user);}
@@ -95,8 +106,8 @@ import org.springframework.transaction.annotation.Transactional;
   UUID workspace=UUID.fromString(W),post=UUID.fromString(P);
   var helperAuth=new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(HELPER,null);
   var leadAuth=new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(TL,null);
-  var offered=api.offer(workspace,post,new Phase3Controller.OfferInput(1,0,true),helperAuth);
-  api.propose(workspace,post,new Phase3Controller.ProposeInput((UUID)offered.get("offerId"),0,0),leadAuth);
+  var offered=api.offer(workspace,post,new SupportWorkspaceOfferInput(1,0,true),helperAuth);
+  api.propose(workspace,post,new SupportWorkspaceProposeInput((UUID)offered.get("offerId"),0,0),leadAuth);
   String base="/api/workspaces/"+W+"/support-posts/"+P;
   mvc.perform(get(base+"/offers").header("Authorization",bearer(ORIGINAL)))
    .andExpect(status().isForbidden());

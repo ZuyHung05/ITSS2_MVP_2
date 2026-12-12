@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start": "ng serve --host 127.0.0.1",
+    "prebuild": "node scripts/write-api-config.mjs",
     "build": "ng build",
     "test": "vitest run src --passWithNoTests",
     "test:e2e": "playwright test",

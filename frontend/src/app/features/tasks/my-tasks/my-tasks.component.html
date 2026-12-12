@@ -1,0 +1,24 @@
+<div class="my-tasks">
+  <header class="page-head"><div><h1>My Tasks <span class="count">{{tasks.length}}</span></h1><p>{{checkpointLabel}}</p><p>Task cá nhân và task nhận làm thay · Mở chi tiết để xem minh chứng.</p></div>
+    <div class="header-actions" *ngIf="!lead"><button nz-button (click)="newTask()">+ Tạo task</button><button nz-button nzType="primary" (click)="openReport()">Báo cáo Checkpoint tuần</button></div>
+  </header>
+  <div *ngIf="lead" class="notice">TL quản lý và nghiệm thu task trong Team Dashboard; TL không nhận task ở MVP. <a href="/dashboard">Đi tới Team Dashboard</a></div>
+  <div *ngIf="error" class="api-error"><span>{{error}}</span><button nz-button nzSize="small" (click)="load()">Thử lại</button></div>
+  <ng-container *ngIf="!lead">
+    <div class="filters"><input aria-label="Tìm nhanh tên task" placeholder="Tìm nhanh tên task..." [(ngModel)]="search" (ngModelChange)="taskPage=0">
+      <select aria-label="Lọc trạng thái" [(ngModel)]="status" (ngModelChange)="taskPage=0"><option value="">Mọi trạng thái</option><option value="TODO">Chưa bắt đầu</option><option value="IN_PROGRESS">Đang làm</option><option value="SUBMITTED">Chờ TL duyệt</option><option value="FIX_REQUIRED">Cần sửa</option><option value="UPDATE_REQUIRED">Cần cập nhật</option><option value="DONE">DONE</option></select>
+      <select aria-label="Lọc độ khó" [(ngModel)]="difficulty" (ngModelChange)="taskPage=0"><option value="">Mọi độ khó</option><option value="HARD">HARD</option><option value="MEDIUM">MEDIUM</option><option value="EASY">EASY</option></select>
+    </div>
+    <div class="task-table"><div class="table-header"><span>Tên task</span><span>Độ khó</span><span>Trạng thái</span><span>Deadline</span><span>Thao tác</span></div>
+      <div class="task-row" *ngFor="let t of pagedTasks" (click)="open(t)" tabindex="0" (keydown.enter)="open(t)" [class.overdue]="badge(t)==='rose'">
+        <div class="task-name"><strong [class.muted]="t.workStatus==='DONE'">{{t.title}}</strong><span *ngIf="handoffTask(t)" class="badge violet">Nhận làm thay</span></div><span class="badge" [ngClass]="difficultyClass(t.difficulty)">{{t.difficulty}}</span>
+        <span class="status-badges"><span class="badge" [ngClass]="badge(t)">{{rowLabel(t)}}</span><span *ngIf="t.hasHelp" class="badge amber">Cần hỗ trợ</span></span><span class="deadline">{{t.currentDeadlineAt | date:'dd/MM · HH:mm'}}</span>
+        <button type="button" title="Xem chi tiết / Nộp kết quả" aria-label="Xem chi tiết / Nộp kết quả" (click)="$event.stopPropagation();open(t)"><span nz-icon nzType="eye" nzTheme="outline"></span></button>
+      </div>
+      <div class="empty-row" *ngIf="!visibleTasks.length">Chưa có task phù hợp.</div>
+      <footer>Hiển thị {{pagedTasks.length}} / {{visibleTasks.length}} task <span><button [disabled]="taskPage===0" (click)="taskPage=taskPage-1">Trước</button> {{taskPage+1}} / {{taskPageCount}} <button [disabled]="taskPage+1>=taskPageCount" (click)="taskPage=taskPage+1">Sau</button></span></footer>
+    </div>
+  </ng-container>
+</div>
+<app-task-drawer [vm]="viewSnapshot"></app-task-drawer>
+<app-task-dialogs [vm]="viewSnapshot"></app-task-dialogs>

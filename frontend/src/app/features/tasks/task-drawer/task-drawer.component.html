@@ -1,0 +1,27 @@
+<nz-drawer [nzVisible]="drawerOpen" [nzWidth]="drawerWidth" nzPlacement="right" [nzClosable]="true" (nzOnClose)="close()" [nzTitle]="selected?.title || 'Chi tiết task'">
+  <ng-container *nzDrawerContent>
+    <div class="task-detail" *ngIf="selected">
+      <div class="detail-tags"><span class="badge" [ngClass]="difficultyClass(selected.difficulty)">{{selected.difficulty}}</span><span class="badge" [ngClass]="badge(selected)">{{statusLabel}}</span><span *ngIf="selected.hasHelp" class="badge amber">Cần hỗ trợ</span><span *ngIf="handoff" class="badge violet">Nhận làm thay</span><span class="deadline">{{selected.currentDeadlineAt | date:'dd/MM · HH:mm'}}</span></div>
+      <section><h3>Mô tả công việc</h3><p>{{selected.description}}</p></section>
+      <section><h3>Tiêu chí nghiệm thu / Đầu ra</h3><p>{{selected.expectedOutput}}</p></section>
+      <section *ngIf="fixRequired"><h3>Yêu cầu sửa từ TL</h3><div class="feedback">{{selected.reviewComment || 'TL yêu cầu cập nhật kết quả.'}}</div></section>
+      <section *ngIf="!lead && (selected.planStatus==='DRAFT'||selected.planStatus==='REVISION_REQUIRED')"><button nz-button nzType="primary" (click)="editDraft()">Sửa kế hoạch và gửi lại</button></section>
+      <section *ngIf="editable && selected.workStatus==='TODO'"><button nz-button (click)="startWork()" [disabled]="busy">Bắt đầu làm</button></section>
+      <section *ngIf="editable"><button nz-button (click)="helpOpen=!helpOpen">Cần giúp đỡ</button><div *ngIf="helpOpen" class="help-form"><label>Vướng mắc riêng gửi TL *<textarea [(ngModel)]="helpReason" rows="3"></textarea></label><label>Mong muốn được hỗ trợ *<textarea [(ngModel)]="requestedSupport" rows="2"></textarea></label><p class="form-error" *ngIf="helpError">{{helpError}}</p><button nz-button nzType="primary" [disabled]="busy" (click)="askHelp()">Gửi yêu cầu</button></div></section>
+      <section *ngIf="editable"><button nz-button (click)="deadlineOpen=!deadlineOpen">Đổi deadline</button><div *ngIf="deadlineOpen"><label>Deadline đề xuất *<input type="datetime-local" [(ngModel)]="proposedDeadline"></label><button nz-button nzType="primary" [disabled]="busy" (click)="proposeDeadline()">Gửi TL duyệt</button></div><p class="form-error" *ngIf="deadlineError">{{deadlineError}}</p></section>
+      <section *ngIf="editable"><button nz-button (click)="openProposal()">Đề xuất sửa kế hoạch</button></section>
+      <section *ngIf="editable && helps.length"><h3>Yêu cầu hỗ trợ của bạn</h3><p *ngFor="let h of helps">{{h.status==='OPEN'?'Đang chờ TL':'Đã xử lý'}} · {{h.privateReason}}<span *ngIf="h.requestedSupport"> · {{h.requestedSupport}}</span></p></section>
+      <section *ngIf="editable"><h3>{{fixRequired?'Nộp lại kết quả':'Nộp kết quả & Minh chứng'}}</h3>
+        <label>Mô tả kết quả thực hiện <span>*</span><textarea [(ngModel)]="resultText" rows="4" placeholder="Tóm tắt phần đã hoàn thiện"></textarea></label>
+        <label>Link minh chứng (HTTPS) <span>*</span><input [(ngModel)]="evidenceUrl" type="url" placeholder="https://..."></label>
+        <div class="form-error" *ngIf="formError">{{formError}}</div>
+        <div class="drawer-actions"><button nz-button nzType="primary" [disabled]="busy" (click)="submit()">{{fixRequired?'Nộp lại kết quả':'Nộp kết quả'}}</button></div>
+      </section>
+      <section *ngIf="submitted"><div class="submitted-banner">Đang chờ TL nghiệm thu, chưa tính điểm</div><h3>Minh chứng đã nộp</h3><p>{{currentSubmission?.resultText}}</p><a *ngIf="currentSubmission?.evidenceUrl" [href]="currentSubmission.evidenceUrl" target="_blank" rel="noopener noreferrer">{{currentSubmission.evidenceUrl}}</a></section>
+      <section *ngIf="done"><div class="done-banner">Đã nghiệm thu đạt (DONE)</div><p>Người duyệt: {{selected.approvedBy || 'Chưa có dữ liệu lịch sử'}} · {{selected.reviewedAt | date:'dd/MM/yyyy HH:mm'}}</p><p>Điểm hỗ trợ đã ghi nhận: {{selected.recordedPoints == null ? 'Không có' : '+' + selected.recordedPoints + '%'}}</p><h3>Minh chứng đã duyệt</h3><p>{{currentSubmission?.resultText}}</p><a *ngIf="currentSubmission?.evidenceUrl" [href]="currentSubmission.evidenceUrl" target="_blank" rel="noopener noreferrer">{{currentSubmission.evidenceUrl}}</a></section>
+      <section><h3>Lịch sử deadline</h3><p>Hạn ban đầu: {{selected.deadlineAt|date:'dd/MM/yyyy HH:mm'}}</p><p *ngFor="let e of deadlineHistory">{{e.kind==='FOLLOW_UP'?'Hạn xử lý tiếp':'Đổi kế hoạch'}}: {{e.oldDeadlineAt|date:'dd/MM/yyyy HH:mm'}} → {{e.newDeadlineAt|date:'dd/MM/yyyy HH:mm'}} <span *ngIf="e.note">· {{e.note}}</span></p></section>
+      <section *ngIf="planHistory.length"><h3>Lịch sử kế hoạch</h3><p *ngFor="let p of planHistory">{{p.status==='APPROVED'?'Đã duyệt':p.status==='PENDING_APPROVAL'?'Chờ duyệt':'Yêu cầu sửa'}} · {{p.title}} <span *ngIf="p.legacyIncomplete">(dữ liệu lịch sử chưa đủ)</span><span *ngIf="p.reviewerComment"> · {{p.reviewerComment}}</span></p></section>
+      <section *ngIf="submissions.length>1"><h3>Các lần nộp</h3><p *ngFor="let s of submissions">{{s.submittedAt|date:'dd/MM/yyyy HH:mm'}} · {{s.resultText}}</p></section>
+    </div>
+  </ng-container>
+</nz-drawer>

@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
@@ -13,7 +24,7 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 class MigrationSmokeTest {
     @Autowired JdbcTemplate jdbc;
-    @Autowired ApiController api;
+    @Autowired ApiService api;
     @Autowired org.springframework.security.crypto.password.PasswordEncoder passwords;
 
     @Test
@@ -73,17 +84,17 @@ class MigrationSmokeTest {
     @Transactional
     void invitationAcceptanceCreatesOneMember() {
         String mail="backend-"+java.util.UUID.randomUUID()+"@example.test";
-        var registered=api.register(new ApiController.Credentials(mail,"Hanare@123","Backend Test"));
+        var registered=api.register(new ApiCredentials(mail,"Hanare@123","Backend Test"));
         java.util.UUID userId=(java.util.UUID)((java.util.Map<?,?>)registered.get("user")).get("id");
         var lead=new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(java.util.UUID.fromString("10000000-0000-4000-8000-000000000001"),null,java.util.List.of());
         var member=new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(userId,null,java.util.List.of());
         java.util.UUID workspace=java.util.UUID.fromString("20000000-0000-4000-8000-000000000001");
-        var invitation=api.invite(workspace,new ApiController.EmailInput(mail),lead);
+        var invitation=api.invite(workspace,new ApiEmailInput(mail),lead);
         String token=java.net.URI.create((String)invitation.get("inviteLink")).getQuery().substring(6);
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM workspace_member WHERE workspace_id=? AND user_id=?",Integer.class,workspace,userId));
-        api.accept(new ApiController.TokenInput(token),member);
+        api.accept(new ApiTokenInput(token),member);
         assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM workspace_member WHERE workspace_id=? AND user_id=? AND role='MEMBER'",Integer.class,workspace,userId));
         assertEquals("ACCEPTED",jdbc.queryForObject("SELECT status FROM workspace_invitation WHERE id=?",String.class,invitation.get("id")));
-        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,()->api.accept(new ApiController.TokenInput(token),member));
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,()->api.accept(new ApiTokenInput(token),member));
     }
 }

@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 import java.util.Map;
@@ -125,13 +136,13 @@ class TeamDashboardTest {
               now()-interval '1 day','EASY','APPROVED','IN_PROGRESS',?,?)
             """,task,W,module,MEMBER,MEMBER);
         var submitted=submissions.submit(W,task,UUID.randomUUID().toString(),
-            new TaskSubmissionController.SubmissionInput(0L,"Late evidence","https://example.test/late"),as(MEMBER));
+            new TaskSubmissionSubmissionInput(0L,"Late evidence","https://example.test/late"),as(MEMBER));
         var before=(List<Map<String,Object>>)api.dashboard(W,null,null,as(TL)).get("priorityTasks");
         var row=before.stream().filter(t->task.equals(t.get("id"))).findFirst().orElseThrow();
         assertEquals(true,row.get("submittedLate"));assertEquals(false,row.get("overdue"));
         db.update("UPDATE checkpoint SET status='CLOSED' WHERE id=?",checkpoint);
         reviews.review(W,(UUID)submitted.get("submissionId"),UUID.randomUUID().toString(),
-            new TaskReviewController.ReviewInput(1L,"ACCEPTED",null,null),as(TL));
+            new TaskReviewReviewInput(1L,"ACCEPTED",null,null),as(TL));
         var after=(List<Map<String,Object>>)api.dashboard(W,null,null,as(TL)).get("priorityTasks");
         var accepted=after.stream().filter(t->task.equals(t.get("id"))).findFirst().orElseThrow();
         assertEquals("DONE",accepted.get("workStatus"));assertEquals(true,accepted.get("submittedLate"));

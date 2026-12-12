@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
@@ -28,7 +39,7 @@ class TaskSubmissionTest {
     @Test @Transactional
     void earlySubmissionIsImmutableAndIdempotent() {
         UUID task=UUID.fromString("60000000-0000-4000-8000-000000000005");
-        var input=new TaskSubmissionController.SubmissionInput(0L,"Completed output","https://example.test/pr/5");
+        var input=new TaskSubmissionSubmissionInput(0L,"Completed output","https://example.test/pr/5");
         String key=UUID.randomUUID().toString();
         var first=api.submit(WORKSPACE,task,key,input,as(MEMBER));
         var replay=api.submit(WORKSPACE,task,key,input,as(MEMBER));
@@ -46,19 +57,19 @@ class TaskSubmissionTest {
         UUID helper=UUID.fromString("10000000-0000-4000-8000-000000000003");
         UUID task=UUID.fromString("60000000-0000-4000-8000-000000000006");
         var result=api.submit(WORKSPACE,task,UUID.randomUUID().toString(),
-            new TaskSubmissionController.SubmissionInput(0L,"Helper result","https://example.test/helper"),as(helper));
+            new TaskSubmissionSubmissionInput(0L,"Helper result","https://example.test/helper"),as(helper));
         assertEquals("SUBMITTED",result.get("workStatus"));
         UUID done=UUID.fromString("60000000-0000-4000-8000-000000000009");
         assertThrows(ResponseStatusException.class,()->api.submit(WORKSPACE,done,UUID.randomUUID().toString(),
-            new TaskSubmissionController.SubmissionInput(0L,"Again","https://example.test/again"),as(helper)));
+            new TaskSubmissionSubmissionInput(0L,"Again","https://example.test/again"),as(helper)));
         UUID submitted=UUID.fromString("60000000-0000-4000-8000-000000000007");
         assertEquals(409,assertThrows(ResponseStatusException.class,()->api.submit(WORKSPACE,submitted,UUID.randomUUID().toString(),
-            new TaskSubmissionController.SubmissionInput(0L,"Again","https://example.test/again"),as(UUID.fromString("10000000-0000-4000-8000-000000000004")))).getStatusCode().value());
+            new TaskSubmissionSubmissionInput(0L,"Again","https://example.test/again"),as(UUID.fromString("10000000-0000-4000-8000-000000000004")))).getStatusCode().value());
         assertEquals(403,assertThrows(ResponseStatusException.class,()->api.submit(WORKSPACE,task,UUID.randomUUID().toString(),
-            new TaskSubmissionController.SubmissionInput(0L,"Wrong assignee","https://example.test/wrong"),as(MEMBER))).getStatusCode().value());
+            new TaskSubmissionSubmissionInput(0L,"Wrong assignee","https://example.test/wrong"),as(MEMBER))).getStatusCode().value());
         UUID otherWorkspace=UUID.fromString("20000000-0000-4000-8000-000000000002");
         assertEquals(404,assertThrows(ResponseStatusException.class,()->api.submit(otherWorkspace,task,UUID.randomUUID().toString(),
-            new TaskSubmissionController.SubmissionInput(0L,"Wrong Workspace","https://example.test/wrong"),as(helper))).getStatusCode().value());
+            new TaskSubmissionSubmissionInput(0L,"Wrong Workspace","https://example.test/wrong"),as(helper))).getStatusCode().value());
     }
     @Test @Transactional void exactCloseBelongsToEarlierCheckpoint(){
         UUID w=UUID.randomUUID(),first=UUID.randomUUID(),second=UUID.randomUUID();

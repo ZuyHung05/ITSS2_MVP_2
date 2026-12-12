@@ -3,6 +3,7 @@
 !.scratch/.gitkeep
 **/node_modules/
 **/dist/
+frontend/public/api-config.js
 **/target/
 **/.DS_Store
 frontend/playwright/.auth/

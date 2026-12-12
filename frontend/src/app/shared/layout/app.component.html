@@ -1,0 +1,18 @@
+<app-login-page *ngIf="path==='/login'" [vm]="vmSnapshot"></app-login-page>
+<app-register-page *ngIf="path==='/register'" [vm]="vmSnapshot"></app-register-page>
+<app-invitation-page *ngIf="path==='/invitations/accept'" [vm]="vmSnapshot"></app-invitation-page>
+<div class="shell" *ngIf="path!=='/login'&&path!=='/register'&&path!=='/invitations/accept'">
+  <header class="mobile-header"><button (click)="menuOpen=true" aria-label="Mở menu">☰</button><strong>HANARE</strong><span class="role" *ngIf="inWorkspace">{{roleLabel}}</span></header>
+  <div class="backdrop" *ngIf="menuOpen" (click)="menuOpen=false"></div>
+  <aside class="sidebar" [class.open]="menuOpen"><div><div class="workspace-switcher" (click)="go('/workspaces')"><span class="mark">H</span><div><strong>HANARE</strong><small>{{inWorkspace?currentWorkspaceName:'Chọn Workspace'}}</small></div></div><nav *ngIf="inWorkspace"><a *ngFor="let n of navigation" [class.active]="path.endsWith(n.path)" (click)="go(n.path==='/members'&&workspaceId?'/workspaces/'+workspaceId+'/members':n.path)">{{n.label}}</a></nav></div><div class="footer"><strong>{{user?.displayName}}</strong><small *ngIf="inWorkspace" class="role">{{roleLabel}}</small><button (click)="logout()">Đăng xuất</button></div></aside>
+  <main><div class="topbar"><button *ngIf="path!=='/workspaces'" (click)="go('/workspaces')">← Workspaces</button><div class="notification-wrap" *ngIf="inWorkspace"><button (click)="notificationOpen=!notificationOpen">Thông báo <strong *ngIf="unreadCount">{{unreadCount}}</strong></button><div class="notification-menu" *ngIf="notificationOpen"><h2>Thông báo</h2><div *ngFor="let n of notifications" class="notification-item" [class.unread]="!n.readAt"><button class="notification-link" (click)="openNotification(n)">{{n.type}} · {{n.createdAt|date:'dd/MM HH:mm'}}</button><button *ngIf="!n.readAt" (click)="readNotification(n)">Đã đọc</button></div><p *ngIf="!notifications.length">Chưa có thông báo.</p></div></div><span>{{user?.email}}</span></div><div class="content"><div class="skeleton" *ngIf="loading"><div></div><div></div><div></div></div>
+    <div class="error" *ngIf="error">{{error}} <button (click)="load()">Thử lại</button></div><div class="success" *ngIf="success">{{success}}</div>
+    <app-workspace-list *ngIf="path==='/workspaces'" [vm]="vmSnapshot"></app-workspace-list>
+    <app-members *ngIf="path.endsWith('/members')" [vm]="vmSnapshot"></app-members>
+    <app-my-tasks *ngIf="path==='/my-tasks' && workspaceId" [workspaceId]="workspaceId" [lead]="lead"></app-my-tasks>
+    <app-team-dashboard *ngIf="path==='/dashboard' && workspaceId" [workspaceId]="workspaceId" [lead]="lead"></app-team-dashboard>
+    <app-support-workspace *ngIf="path==='/support-workspace' && workspaceId" [workspaceId]="workspaceId" [lead]="lead" [userId]="user?.id" ></app-support-workspace>
+    <app-contributions *ngIf="path==='/contributions' && workspaceId" [workspaceId]="workspaceId" [lead]="lead" [userId]="user?.id" ></app-contributions>
+    <div class="empty" *ngIf="path!=='/workspaces'&&!path.endsWith('/members')&&path!=='/my-tasks'&&path!=='/dashboard'&&path!=='/support-workspace'&&path!=='/contributions'"><h1>{{path.slice(1)}}</h1><p>Chọn Workspace để xem dữ liệu nhóm.</p></div>
+  </div></main>
+</div>

@@ -58,3 +58,30 @@ Chi tiết triển khai, giới hạn còn lại và kết quả test ở `REPOR
 ## Phase 3 — cập nhật triển khai
 
 Chi tiết triển khai, kiểm thử, ảnh thật và các gate G1/G2/G3 tại `REPORT_PHASE3.md`.
+## Backend MVC refactor (2026-12-12)
+
+- Tách các route Phase 1 thành AuthController, WorkspaceController, InvitationController; nghiệp vụ và transaction chuyển sang service/ApiService.
+- Tách nghiệp vụ Phase 3 sang service/SupportWorkspaceService; HTTP route nằm ở SupportWorkspaceController và ContributionController.
+- Đưa handler lỗi HTTP vào exception/GlobalExceptionHandler, giữ nguyên hình dạng JSON lỗi.
+- Hoàn tất chuyển toàn bộ mã ngoài HanareApplication vào các package controller, service, repository, entity, dto/request, dto/response, security, config và exception. Xóa hai facade ApiController và Phase3Controller; cập nhật test sang class mới.
+- Tách 29 record lồng thành DTO độc lập. Các HTTP endpoint trả ResponseEntity với status và body cũ; các phương thức Java được test gọi trực tiếp vẫn ủy quyền vào service.
+- Đưa câu lệnh SQL vào repository dưới dạng catalog theo nghiệp vụ; service gọi repository để thực thi truy vấn. ApiService dùng ApiJdbcRepository thay cho JdbcTemplate trực tiếp.
+
+## Frontend feature refactor (2026-12-12)
+
+- Chuyển mã Angular vào core, shared và các feature auth, workspaces, members, invitations, dashboard, tasks, support, contributions. Tách task drawer và các dialog khỏi trang danh sách; tách trang support và contributions.
+- Quyết định MVP: giữ cơ chế điều hướng bằng History API đang dùng và đặt bảng đường dẫn theo feature trong core/navigation. Chuyển sang Angular Router sẽ thay đổi vòng đời component và hành vi URL hiện đã được Playwright kiểm chứng.
+- Giữ nguyên nội dung stylesheet và global CDK overlay/modal; các component con dùng cùng stylesheet tương ứng. API client và session/guard được tách theo domain.
+
+## Vercel frontend deploy (2026-12-12)
+
+- Angular SPA dùng rewrite về `/index.html` trên Vercel; output là `dist/hanare/browser`.
+- API origin được build vào `public/api-config.js` từ `API_BASE_URL` (chỉ origin, không có `/api`). Local mặc định `http://127.0.0.1:8080`; theo yêu cầu deploy frontend trước, Vercel tạm dùng placeholder `https://backend.example.com` nếu chưa cấu hình biến. API sẽ chưa hoạt động cho tới khi có URL backend HTTPS thật và deploy lại frontend.
+- Domain frontend Vercel đã được thêm vào CORS trong bước chuẩn bị backend Render bên dưới.
+
+## Render backend preparation (2026-12-12)
+
+- Docker multi-stage dùng Eclipse Temurin Java 17; Maven Wrapper tạo Spring Boot jar, runtime chỉ dùng JRE 17.
+- Render cấp `PORT`; mặc định local là 8080. CORS cho phép sẵn frontend `https://hanare-frontend.vercel.app`, hai origin Angular local và các origin bổ sung phân tách bằng dấu phẩy từ `CORS_ALLOWED_ORIGINS`.
+- Giữ `ddl-auto: validate` và Flyway; Render cần `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` phù hợp môi trường production.
+- `cd backend && MAVEN_USER_HOME=.m2 ./mvnw -Dmaven.repo.local=.m2 package -DskipTests`: BUILD SUCCESS, tạo `target/backend-0.0.1-SNAPSHOT.jar`.

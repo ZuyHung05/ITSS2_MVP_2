@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Timestamp;
@@ -81,7 +92,7 @@ class CheckpointSchedulerConcurrencyTest {
         var report=new CheckpointReportController(repository,json,Clock.fixed(close.minusSeconds(1),ZoneOffset.UTC));
         var scheduler=new CheckpointScheduler(repository,transactions,checkpoints,reports,Clock.fixed(close,ZoneOffset.UTC));
         var memberAuth=new UsernamePasswordAuthenticationToken(member,null,List.of());
-        var input=new CheckpointReportController.ReportInput(0L,List.of(new CheckpointReportController.Item(task,"NOT_FINISHED","In progress",null,null)));
+        var input=new CheckpointReportReportInput(0L,List.of(new CheckpointReportItem(task,"NOT_FINISHED","In progress",null,null)));
         var workers=Executors.newFixedThreadPool(2);
         var start=new CountDownLatch(1);
         try {

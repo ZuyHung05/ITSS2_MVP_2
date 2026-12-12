@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Instant;
@@ -33,8 +44,8 @@ class CheckpointReportTest {
         assertFalse((Boolean)before.get("notRequired"));
         @SuppressWarnings("unchecked") var tasks=(List<java.util.Map<String,Object>>)before.get("items");
         assertTrue(tasks.stream().anyMatch(t->t.get("title").equals("Open support task")));
-        var entry=new CheckpointReportController.Item(UUID.fromString("60000000-0000-4000-8000-000000000005"),"NOT_FINISHED","Work in progress",null,null);
-        var saved=api.submit(WORKSPACE,CHECKPOINT,new CheckpointReportController.ReportInput(0L,List.of(entry)),as(MEMBER));
+        var entry=new CheckpointReportItem(UUID.fromString("60000000-0000-4000-8000-000000000005"),"NOT_FINISHED","Work in progress",null,null);
+        var saved=api.submit(WORKSPACE,CHECKPOINT,new CheckpointReportReportInput(0L,List.of(entry)),as(MEMBER));
         assertEquals("SUBMITTED",saved.get("status"));
         assertEquals(true,saved.get("complete"));
         db.update("""
@@ -44,7 +55,7 @@ class CheckpointReportTest {
               'EASY','APPROVED','TODO',?,?)
             """,UUID.randomUUID(),WORKSPACE,UUID.fromString("40000000-0000-4000-8000-000000000001"),MEMBER,MEMBER);
         assertEquals(false,api.report(WORKSPACE,CHECKPOINT,as(MEMBER)).get("complete"));
-        assertThrows(ResponseStatusException.class,()->api.submit(WORKSPACE,CHECKPOINT,new CheckpointReportController.ReportInput(0L,List.of(entry)),as(MEMBER)));
+        assertThrows(ResponseStatusException.class,()->api.submit(WORKSPACE,CHECKPOINT,new CheckpointReportReportInput(0L,List.of(entry)),as(MEMBER)));
         api.captureAtClose(WORKSPACE,CHECKPOINT,Instant.now().plusSeconds(8*86400));
         assertEquals(1,db.queryForObject("SELECT count(*) FROM checkpoint_report_task WHERE task_id=? AND plan_snapshot IS NOT NULL AND captured_at IS NOT NULL",Integer.class,entry.taskId()));
         assertEquals("SUBMITTED",db.queryForObject("SELECT status FROM checkpoint_report WHERE checkpoint_id=? AND user_id=?",String.class,CHECKPOINT,MEMBER));
@@ -57,14 +68,14 @@ class CheckpointReportTest {
         assertTrue((Boolean)api.report(WORKSPACE,CHECKPOINT,as(TL)).get("notRequired"));
     }
     @Test @Transactional void submissionReplayKeepsOneLogicalReport(){
-        var entry=new CheckpointReportController.Item(UUID.fromString("60000000-0000-4000-8000-000000000005"),"NOT_FINISHED","In progress",null,null);
-        var input=new CheckpointReportController.ReportInput(0L,List.of(entry));
+        var entry=new CheckpointReportItem(UUID.fromString("60000000-0000-4000-8000-000000000005"),"NOT_FINISHED","In progress",null,null);
+        var input=new CheckpointReportReportInput(0L,List.of(entry));
         String key=UUID.randomUUID().toString();
         var first=api.submitHttp(WORKSPACE,CHECKPOINT,key,input,as(MEMBER));
         var again=api.submitHttp(WORKSPACE,CHECKPOINT,key,input,as(MEMBER));
         assertEquals("SUBMITTED",first.get("status"));assertEquals("SUBMITTED",again.get("status"));
         assertEquals(1,db.queryForObject("SELECT count(*) FROM checkpoint_report WHERE checkpoint_id=? AND user_id=?",Integer.class,CHECKPOINT,MEMBER));
-        assertThrows(ResponseStatusException.class,()->api.submitHttp(WORKSPACE,CHECKPOINT,key,new CheckpointReportController.ReportInput(0L,List.of()),as(MEMBER)));
+        assertThrows(ResponseStatusException.class,()->api.submitHttp(WORKSPACE,CHECKPOINT,key,new CheckpointReportReportInput(0L,List.of()),as(MEMBER)));
     }
 
     @Test void legacyCheckpointDoesNotInventMissingPlanSnapshot(){
@@ -78,7 +89,7 @@ class CheckpointReportTest {
     @Test @Transactional void missingReportDoesNotBlockReviewOfRealEvidence(){
         UUID task=UUID.fromString("60000000-0000-4000-8000-000000000005");
         var submitted=submissions.submit(WORKSPACE,task,UUID.randomUUID().toString(),
-            new TaskSubmissionController.SubmissionInput(0L,"Result exists","https://example.test/result"),as(MEMBER));
+            new TaskSubmissionSubmissionInput(0L,"Result exists","https://example.test/result"),as(MEMBER));
         UUID submission=(UUID)submitted.get("submissionId");
         api.captureAtClose(WORKSPACE,CHECKPOINT,Instant.now().plusSeconds(8*86400));
         db.update("UPDATE checkpoint SET status='CLOSED' WHERE id=?",CHECKPOINT);
@@ -89,7 +100,7 @@ class CheckpointReportTest {
             """,UUID.class,CHECKPOINT,MEMBER,task));
         long version=db.queryForObject("SELECT version FROM task WHERE id=?",Long.class,task);
         var accepted=reviews.review(WORKSPACE,submission,UUID.randomUUID().toString(),
-            new TaskReviewController.ReviewInput(version,"ACCEPTED",null,null),as(TL));
+            new TaskReviewReviewInput(version,"ACCEPTED",null,null),as(TL));
         assertEquals("DONE",accepted.get("workStatus"));
         assertEquals("MISSING",db.queryForObject("SELECT status FROM checkpoint_report WHERE checkpoint_id=? AND user_id=?",String.class,CHECKPOINT,MEMBER));
     }

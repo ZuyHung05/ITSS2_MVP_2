@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
@@ -28,13 +39,13 @@ class CheckpointScheduleTest {
         db.update("INSERT INTO workspace_member(workspace_id,user_id,role) VALUES (?,?,'MEMBER')", workspace, member);
         var leadAuth = new UsernamePasswordAuthenticationToken(lead, null, List.of());
         var memberAuth = new UsernamePasswordAuthenticationToken(member, null, List.of());
-        var input = new CheckpointController.ScheduleInput(5, "23:59", "Asia/Ho_Chi_Minh");
+        var input = new CheckpointScheduleInput(5, "23:59", "Asia/Ho_Chi_Minh");
         assertThrows(ResponseStatusException.class, () -> controller.schedule(workspace, input, memberAuth));
         var first = controller.schedule(workspace, input, leadAuth);
         var second = controller.schedule(workspace, input, leadAuth);
         assertEquals(first.get("id"), second.get("id"));
         assertEquals(1, db.queryForObject("SELECT count(*) FROM checkpoint WHERE workspace_id=?", Integer.class, workspace));
         assertThrows(ResponseStatusException.class, () -> controller.schedule(workspace,
-            new CheckpointController.ScheduleInput(4, "23:59", "Asia/Ho_Chi_Minh"), leadAuth));
+            new CheckpointScheduleInput(4, "23:59", "Asia/Ho_Chi_Minh"), leadAuth));
     }
 }

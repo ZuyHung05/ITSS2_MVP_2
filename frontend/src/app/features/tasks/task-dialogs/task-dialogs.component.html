@@ -1,0 +1,36 @@
+<nz-modal [(nzVisible)]="createOpen" [nzTitle]="editingTask?'Sửa kế hoạch task':'Tạo kế hoạch task mới'" [nzFooter]="null" (nzOnCancel)="createOpen=false;editingTask=null">
+  <ng-container *nzModalContent><form class="task-form" (ngSubmit)="create()">
+    <label class="wide">Tên task *<input name="title" [(ngModel)]="draft.title" required></label>
+    <label>Module *<select name="module" [(ngModel)]="draft.moduleId" required><option value="">Chọn module</option><option *ngFor="let m of draftModuleOptions" [value]="m.id">{{m.title}}</option></select></label>
+    <label>Độ khó *<select name="difficulty" [(ngModel)]="draft.difficulty"><option>EASY</option><option>MEDIUM</option><option>HARD</option></select></label>
+    <label class="wide">Mô tả công việc *<textarea name="description" [(ngModel)]="draft.description" rows="3" required></textarea></label>
+    <label class="wide">Đầu ra / tiêu chí nghiệm thu *<textarea name="output" [(ngModel)]="draft.expectedOutput" rows="3" required></textarea></label>
+    <label>Ngày bắt đầu *<input name="start" type="datetime-local" [(ngModel)]="draft.startAt" required></label>
+    <label>Deadline *<input name="deadline" type="datetime-local" [(ngModel)]="draft.deadlineAt" required></label>
+    <p class="form-error wide" *ngIf="formError">{{formError}}</p>
+    <div class="form-actions wide"><button nz-button type="button" (click)="createOpen=false;editingTask=null">Hủy</button><button nz-button nzType="primary" [disabled]="busy" type="submit">Gửi TL duyệt</button></div>
+  </form></ng-container>
+</nz-modal>
+<nz-modal [(nzVisible)]="proposalOpen" nzTitle="Đề xuất sửa kế hoạch" [nzFooter]="null" (nzOnCancel)="proposalOpen=false"><ng-container *nzModalContent><form class="task-form" (ngSubmit)="sendProposal()"><label class="wide">Tên task *<input name="pTitle" [(ngModel)]="proposal.title"></label><label class="wide">Mô tả *<textarea name="pDescription" [(ngModel)]="proposal.description" rows="3"></textarea></label><label class="wide">Đầu ra / tiêu chí *<textarea name="pOutput" [(ngModel)]="proposal.expectedOutput" rows="3"></textarea></label><label>Ngày bắt đầu *<input name="pStart" type="datetime-local" [(ngModel)]="proposal.startAt"></label><label>Deadline *<input name="pDeadline" type="datetime-local" [(ngModel)]="proposal.deadlineAt"></label><label>Độ khó *<select name="pDifficulty" [(ngModel)]="proposal.difficulty"><option>EASY</option><option>MEDIUM</option><option>HARD</option></select></label><p class="form-error wide" *ngIf="proposalError">{{proposalError}}</p><div class="form-actions wide"><button nz-button type="button" (click)="proposalOpen=false">Hủy</button><button nz-button nzType="primary" type="submit">Gửi TL duyệt</button></div></form></ng-container></nz-modal>
+<nz-modal [(nzVisible)]="reportOpen" nzTitle="Báo cáo Checkpoint tuần" [nzFooter]="null" (nzOnCancel)="reportOpen=false">
+  <ng-container *nzModalContent>
+    <div class="weekly-report"><p *ngIf="reportLoading" class="notice">Đang tải báo cáo kỳ...</p><div *ngIf="reportError" class="form-error">{{reportError}} <button nz-button (click)="openReport()">Thử lại</button></div></div>
+    <div class="weekly-report" *ngIf="report && !reportLoading">
+      <p class="report-time">Giờ chốt: {{report.closesAt | date:'dd/MM/yyyy HH:mm'}}</p>
+      <div *ngIf="report.status==='SUBMITTED'&&!report.complete" class="notice">Có task mới trong kỳ. Hãy xác nhận và gửi lại báo cáo trước giờ chốt.</div>
+      <div *ngIf="report.notRequired" class="notice">Kỳ này chưa có task cần báo cáo.</div>
+      <div class="report-item" *ngFor="let item of report.items">
+        <strong>{{item.title}}</strong><small>{{item.deadlineAt | date:'dd/MM · HH:mm'}}</small>
+        <label *ngIf="!reportLocked">Tình trạng<select [(ngModel)]="item.declaredState"><option value="HAS_RESULT" [disabled]="!item.submissionId">Đã nộp kết quả</option><option value="NOT_FINISHED">Chưa hoàn thành</option></select></label>
+        <p *ngIf="reportLocked">{{item.declaredState==='HAS_RESULT'?'Đã nộp kết quả':'Chưa hoàn thành'}}</p>
+        <p *ngIf="item.submissionId && item.declaredState==='HAS_RESULT'">Minh chứng đã nộp: <a [href]="item.evidenceUrl" target="_blank" rel="noopener noreferrer">{{item.evidenceUrl}}</a></p>
+        <label *ngIf="item.declaredState==='NOT_FINISHED'&&!reportLocked">Tiến độ *<textarea [(ngModel)]="item.progressNote" rows="2"></textarea></label>
+        <p *ngIf="item.declaredState==='NOT_FINISHED'&&reportLocked">Tiến độ: {{item.progressNote||'Chưa ghi'}}</p>
+        <label *ngIf="item.declaredState==='NOT_FINISHED'&&!reportLocked">Vướng mắc (nếu có)<textarea [(ngModel)]="item.blockerNote" rows="2"></textarea></label>
+        <p *ngIf="item.declaredState==='NOT_FINISHED'&&reportLocked">Vướng mắc: {{item.blockerNote||'Không có'}}</p>
+      </div>
+      <p class="form-error" *ngIf="reportError">{{reportError}}</p>
+      <div class="report-actions" *ngIf="!report.notRequired&&!reportLocked"><button nz-button [disabled]="reportBusy" (click)="saveReport(false)">Lưu nháp</button><button nz-button nzType="primary" [disabled]="reportBusy" (click)="saveReport(true)">Gửi báo cáo kỳ</button></div>
+    </div>
+  </ng-container>
+</nz-modal>

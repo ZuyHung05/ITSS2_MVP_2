@@ -1,5 +1,16 @@
 package com.hanare;
 
+import com.hanare.controller.*;
+import com.hanare.service.*;
+import com.hanare.repository.*;
+import com.hanare.entity.*;
+import com.hanare.dto.request.*;
+import com.hanare.dto.response.*;
+import com.hanare.security.*;
+import com.hanare.config.*;
+import com.hanare.exception.*;
+
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,7 +60,7 @@ class Phase2FixedClockFixtureTest {
         var atClose=Clock.fixed(Instant.parse("2030-01-08T00:00:00Z"),ZoneOffset.UTC);
         var closedReport=new CheckpointReportController(repository,json,atClose);
         var rejected=assertThrows(ResponseStatusException.class,()->closedReport.submit(WORKSPACE,SECOND,
-            new CheckpointReportController.ReportInput(0L,List.of()),member()));
+            new CheckpointReportReportInput(0L,List.of()),member()));
         assertEquals(409,rejected.getStatusCode().value());
         var closedSubmission=new TaskSubmissionController(repository,json,atClose);
         var late=assertThrows(ResponseStatusException.class,()->closedSubmission.checkpointFor(WORKSPACE,Instant.parse("2030-01-08T00:00:00Z")));
@@ -61,10 +72,10 @@ class Phase2FixedClockFixtureTest {
         var beforeClose=Clock.fixed(Instant.parse("2030-01-07T23:59:59Z"),ZoneOffset.UTC);
         var controller=new CheckpointReportController(repository,json,beforeClose);
         var items=List.of(
-            new CheckpointReportController.Item(UUID.fromString("61000000-0000-4000-8000-000000000002"),"NOT_FINISHED","Working",null,null),
-            new CheckpointReportController.Item(UUID.fromString("61000000-0000-4000-8000-000000000003"),"NOT_FINISHED","Working",null,null),
-            new CheckpointReportController.Item(UUID.fromString("61000000-0000-4000-8000-000000000004"),"NOT_FINISHED","Updating",null,null));
-        var input=new CheckpointReportController.ReportInput(0L,items);
+            new CheckpointReportItem(UUID.fromString("61000000-0000-4000-8000-000000000002"),"NOT_FINISHED","Working",null,null),
+            new CheckpointReportItem(UUID.fromString("61000000-0000-4000-8000-000000000003"),"NOT_FINISHED","Working",null,null),
+            new CheckpointReportItem(UUID.fromString("61000000-0000-4000-8000-000000000004"),"NOT_FINISHED","Updating",null,null));
+        var input=new CheckpointReportReportInput(0L,items);
         var saved=controller.submit(WORKSPACE,SECOND,input,member());
         assertEquals("SUBMITTED",saved.get("status"));
         UUID reportId=db.queryForObject("SELECT id FROM checkpoint_report WHERE checkpoint_id=? AND user_id=?",UUID.class,SECOND,MEMBER);
@@ -76,7 +87,7 @@ class Phase2FixedClockFixtureTest {
         assertEquals(3,db.queryForObject("SELECT count(*) FROM checkpoint_report_task WHERE report_id=? AND captured_at IS NOT NULL",Integer.class,reportId));
         assertEquals(1,db.queryForObject("SELECT count(*) FROM checkpoint_report WHERE checkpoint_id=? AND user_id=?",Integer.class,SECOND,MEMBER));
         var rejected=assertThrows(ResponseStatusException.class,()->new CheckpointReportController(repository,json,atClose)
-            .submit(WORKSPACE,SECOND,new CheckpointReportController.ReportInput(1L,items),member()));
+            .submit(WORKSPACE,SECOND,new CheckpointReportReportInput(1L,items),member()));
         assertEquals(409,rejected.getStatusCode().value());
     }
 }
