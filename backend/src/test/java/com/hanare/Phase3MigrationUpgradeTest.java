@@ -42,6 +42,20 @@ import org.springframework.test.context.ActiveProfiles;
     """,Boolean.class,schema+"_demo.reset_week6()")));
   } finally { db.execute("DROP SCHEMA "+schema+" CASCADE"); }
  }
+ @Test void v15WithLegacyFixtureUpgradesWithoutAddingLaterFixtures(){
+  String schema="week6_v15_"+UUID.randomUUID().toString().replace("-","").substring(0,12);
+  db.execute("CREATE SCHEMA "+schema);
+  try {
+   Flyway old=Flyway.configure().dataSource(url,user,password).schemas(schema).defaultSchema(schema)
+    .locations("classpath:db/migration","classpath:db/phase3").target(MigrationVersion.fromVersion("15")).load();
+   old.migrate();old.validate();
+   Flyway upgraded=Flyway.configure().dataSource(url,user,password).schemas(schema).defaultSchema(schema)
+    .locations("classpath:db/migration","classpath:db/compat-v14").load();
+   upgraded.migrate();upgraded.validate();
+   assertEquals("26",upgraded.info().current().getVersion().getVersion());
+   assertEquals(0,db.queryForObject("SELECT count(*) FROM "+schema+".flyway_schema_history WHERE version IN ('16','18','20')",Integer.class));
+  } finally { db.execute("DROP SCHEMA "+schema+" CASCADE"); }
+ }
  @Test void v12DatabaseUpgradesWithoutChangingOldChecksums(){
   String schema="phase3_upgrade_"+UUID.randomUUID().toString().replace("-","").substring(0,12);
   db.execute("CREATE SCHEMA "+schema);

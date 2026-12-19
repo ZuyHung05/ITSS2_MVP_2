@@ -9,6 +9,12 @@ Trạng thái: đang triển khai. SQL, API, giao diện và các luồng đầu
 - Vai trò `hanare_week6_reset` không đăng nhập. Trên PostgreSQL 16+, tài khoản Flyway không phải superuser có quyền quản trị vai trò này để gán chủ hàm, nhưng không tự thừa kế hoặc `SET ROLE` sau migration. Không cấp quyền đó cho tài khoản ứng dụng.
 - Cấu hình quyền đọc/ghi nghiệp vụ và quyền đọc/ghi các bảng `week6_demo_used_code`, `week6_demo_session`, `week6_demo_reset_request` cho tài khoản ứng dụng theo chính sách môi trường. Hàm reset không cấp quyền cho `PUBLIC`. Người quản trị cần cấp riêng `USAGE` trên schema `hanare_demo` và `EXECUTE` trên hàm `hanare_demo.reset_week6()` cho đúng tài khoản backend. Quyền `EXECUTE` phải do chủ hàm `hanare_week6_reset` hoặc quản trị viên đủ quyền cấp; không cấp quyền xóa sổ điểm hay thành viên vai trò reset cho tài khoản backend.
 
+### Nâng cơ sở dữ liệu có lịch sử V14 dev và V15
+
+Một database cũ đã áp dụng `V14__phase3_dev_fixture.sql` cần cho Flyway nhìn thấy đúng file đó để xác thực checksum, nhưng không được chạy tiếp các fixture dev V16/V18/V20. Với database đã xác nhận có V14 và V15 thành công, thiết lập riêng cho backend biến `SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/compat-v14` và triển khai phiên bản chứa thư mục tương thích. Giữ cấu hình này cho những lần khởi động sau để Flyway tiếp tục xác thực V14. Không bật profile dev/test và không dùng tùy chọn bỏ qua lỗi checksum. Trên database mới không có V14, không dùng location tương thích này vì nó là fixture dev.
+
+Trước khi áp dụng, sao lưu database, xác nhận checksum V14 của đích khớp file trong repository và kiểm tra tài khoản migration có quyền cần thiết. Không sửa bảng `flyway_schema_history` bằng tay. Flyway sẽ dừng nếu lịch sử không khớp hoặc không đủ quyền; đọc lỗi trước khi tiếp tục. Đường V15 lên V26 này đã được kiểm thử trên PostgreSQL cục bộ, chưa được kiểm chứng trên Supabase đích.
+
 ## Phiên đặt lại
 
 - Đặt `DEMO_ENABLED=true` và `DEMO_SESSION_CODE` thành chuỗi ngẫu nhiên ít nhất 32 ký tự tại backend. Mã chỉ sử dụng được một lần; muốn cấp lại sau khi hết hạn phải thay mã và khởi động lại cấu hình. Không nhúng mã vào frontend hoặc ghi vào báo cáo.
