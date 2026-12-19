@@ -1,5 +1,11 @@
 export abstract class TaskPageView {
   vm:any;
+  get week6():any { return this.vm.week6; }
+  get imagePreview():any { return this.vm.imagePreview; }
+  get imageFileName():string { return this.vm.imageFile?.name || ''; }
+  get sampleImage():any { return this.vm.sampleImage; }
+  chooseImage(...args:any[]):any { return this.vm.chooseImage(...args); }
+  useSample(...args:any[]):any { return this.vm.useSample(...args); }
   get workspaceId():any { return this.vm.workspaceId; }
   set workspaceId(value:any) { this.vm.workspaceId=value; }
   get lead():any { return this.vm.lead; }

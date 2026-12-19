@@ -24,7 +24,7 @@ public final class TaskPlanServiceSql {
     public static final String Q14 = " AND t.current_assignee_user_id=?";
     public static final String Q15 = "SELECT count(*) FROM task t";
     public static final String Q16 = "SELECT count(*) FROM task t";
-    public static final String Q17 = "SELECT t.id,t.title,t.difficulty,t.plan_status AS \"planStatus\",t.work_status AS \"workStatus\",t.current_deadline_at AS \"currentDeadlineAt\",t.current_assignee_user_id AS \"assigneeUserId\",t.original_assignee_user_id AS \"originalAssigneeUserId\",EXISTS(SELECT 1 FROM help_request h WHERE h.task_id=t.id AND h.status='OPEN') AS \"hasHelp\",t.version FROM task t";
+    public static final String Q17 = "SELECT t.id,t.title,t.difficulty,t.plan_status AS \"planStatus\",t.work_status AS \"workStatus\",t.current_deadline_at AS \"currentDeadlineAt\",t.current_assignee_user_id AS \"assigneeUserId\",t.original_assignee_user_id AS \"originalAssigneeUserId\",EXISTS(SELECT 1 FROM help_request h WHERE h.task_id=t.id AND h.status='OPEN') AS \"hasHelp\",EXISTS(SELECT 1 FROM support_post p WHERE p.task_id=t.id) AS \"hasSupportPost\",t.version FROM task t";
     public static final String Q18 = " ORDER BY CASE WHEN t.work_status='DONE' THEN 1 ELSE 0 END,t.current_deadline_at,t.id LIMIT ? OFFSET ?";
     public static final String Q19 = """
             SELECT t.id,t.module_id AS "moduleId",(SELECT m.title FROM module m WHERE m.id=t.module_id) AS "moduleTitle",t.title,t.description,t.expected_output AS "expectedOutput",
@@ -32,6 +32,7 @@ public final class TaskPlanServiceSql {
               t.difficulty,t.points_percent AS "pointsPercent",t.plan_status AS "planStatus",t.work_status AS "workStatus",
               t.current_assignee_user_id AS "assigneeUserId",t.original_assignee_user_id AS "originalAssigneeUserId",t.version,
               EXISTS(SELECT 1 FROM help_request h WHERE h.task_id=t.id AND h.status='OPEN') AS "hasHelp",
+              EXISTS(SELECT 1 FROM support_post p WHERE p.task_id=t.id) AS "hasSupportPost",
               (SELECT r.comment FROM task_review r JOIN task_submission s ON s.id=r.submission_id
                 WHERE s.task_id=t.id AND r.decision<>'ACCEPTED' ORDER BY r.reviewed_at DESC LIMIT 1) AS "reviewComment",
               (SELECT u.display_name FROM task_review r JOIN task_submission s ON s.id=r.submission_id

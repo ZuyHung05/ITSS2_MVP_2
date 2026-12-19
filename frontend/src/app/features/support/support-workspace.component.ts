@@ -1,3 +1,6 @@
+import { inject } from '@angular/core';
+import { demoError } from '../../shared/utils/demo-error';
+import { SessionService } from '../../core/auth/session.service';
 import { SupportApiService } from '../../core/api/support-api.service';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, HostListener, Input, OnChanges } from '@angular/core';
@@ -12,6 +15,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
   templateUrl:'./support-workspace.component.html',styleUrl:'../../shared/layout/support-contributions.less'
 })
 export class SupportWorkspaceComponent implements OnChanges {
+  private readonly session=inject(SessionService);
   @Input() workspaceId=''; @Input() lead=false; @Input() userId='';
   readonly view:string='support';
   posts:any[]=[]; total=0;
@@ -21,12 +25,13 @@ export class SupportWorkspaceComponent implements OnChanges {
   confirmOpen=false; refreshOpen=false; cancelOpen=false; reopenOpen=false;
   publicDescription=''; targetDeadline=''; reason=''; private lastFocused:HTMLElement|null=null;
   private mutationRetry:{fingerprint:string;key:string}|null=null;
+  get week6(){return this.workspaceId==='26000000-0000-4000-8000-000000000001'}
   statusLabel(status:string):string{return ({OPEN:'Đang tìm người',ASSIGNED:'Đã có người nhận',COMPLETED:'Hoàn thành',CANCELLED:'Đã hủy'} as Record<string,string>)[status]||status}
   offerLabel(status:string):string{return ({PENDING:'Chờ TL chọn',SELECTED:'Đã chọn',NOT_SELECTED:'Không được chọn',WITHDRAWN:'Đã rút',STALE:'Phạm vi đã đổi'} as Record<string,string>)[status]||status}
-  difficultyLabel(difficulty?:string):string{return difficulty?(({EASY:'Dễ',MEDIUM:'Trung bình',HARD:'Khó'} as Record<string,string>)[difficulty]||difficulty):''}
+  difficultyLabel(difficulty?:string):string{return difficulty?(({EASY:'Dễ',MEDIUM:this.week6?'Vừa':'Trung bình',HARD:'Khó'} as Record<string,string>)[difficulty]||difficulty):''}
   constructor(private supportApi:SupportApiService,private cd:ChangeDetectorRef){}
   private url(path:string){return this.supportApi.url(this.workspaceId,path)}
-  private opts(){return {headers:{Authorization:'Bearer '+localStorage.getItem('hanare_token')}}}
+  private opts(){return {headers:{Authorization:'Bearer '+this.session.token}}}
   private async get(path:string){return firstValueFrom(this.supportApi.get<any>(this.url(path),this.opts()))}
   private async post(path:string,body:any){
     const fingerprint=path+JSON.stringify(body);
@@ -55,7 +60,7 @@ export class SupportWorkspaceComponent implements OnChanges {
           const linked=await this.get('/support-posts?taskId='+encodeURIComponent(taskLink)+'&size=1');
           if(linked.items.length)await this.open(linked.items[0]);
         }
-    }catch(e:any){this.error=e?.error?.detail||'Không tải được dữ liệu.'}
+    }catch(e:any){this.error=this.week6?demoError(e):(e?.error?.detail||'Không tải được dữ liệu.')}
     finally{this.loading=false;this.cd.detectChanges()}
   }
   async open(row:any){
@@ -63,14 +68,14 @@ export class SupportWorkspaceComponent implements OnChanges {
     try{
       this.selected=await this.get('/support-posts/'+row.id);
       this.offers=[];
-      if(this.lead){
+      if(this.lead&&!this.week6){
         this.offers=(await this.get('/support-posts/'+row.id+'/offers?size=100')).items;
       }else if(this.selected.assigneeId===this.userId && this.selected.proposedOffer){
         this.offers=[this.selected.proposedOffer];
       }
       this.publicDescription=this.selected.publicDescription;
       this.targetDeadline='';
-    }catch(e:any){this.error=e?.error?.detail||'Không mở được task.'}
+    }catch(e:any){if(this.week6 && e?.status===404){this.selected=null;this.error='Bài hỗ trợ không còn hiệu lực.';const url=new URL(location.href);url.searchParams.delete('postId');url.searchParams.delete('taskId');history.replaceState(null,'',url.pathname+url.search)}else this.error=this.week6?demoError(e):(e?.error?.detail||'Không mở được việc.')}
     finally{this.cd.detectChanges()}
   }
   close(){
@@ -91,6 +96,16 @@ export class SupportWorkspaceComponent implements OnChanges {
     finally{this.busy=false;this.cd.detectChanges()}
   }
   offer(){return this.act(`/support-posts/${this.selected.id}/offers`,{scopeRevision:this.selected.scopeRevision,expectedPostVersion:this.selected.version,confirmedScope:true})}
+  async claim(){
+    if(!this.selected||this.busy)return;
+    const post=this.selected,body={expectedPostVersion:post.version,expectedTaskVersion:post.taskVersion,scopeRevision:post.scopeRevision};
+    const fingerprint=post.id+JSON.stringify(body);
+    if(this.mutationRetry?.fingerprint!==fingerprint)this.mutationRetry={fingerprint,key:crypto.randomUUID()};
+    this.busy=true;this.error='';
+    try{const result=await firstValueFrom(this.supportApi.post<any>(this.supportApi.globalUrl(`/support-requests/${post.id}/claim`),body,{headers:{...this.opts().headers,'Idempotency-Key':this.mutationRetry.key}}));this.mutationRetry=null;location.href='/my-tasks?taskId='+encodeURIComponent(result.taskId)}
+    catch(e:any){this.error=e?.status===409?'Đã có người nhận hoặc nội dung đã thay đổi.':demoError(e);this.selected=null;const url=new URL(location.href);url.searchParams.delete('postId');url.searchParams.delete('taskId');history.replaceState(null,'',url.pathname+url.search);const message=this.error;await this.load();this.error=message}
+    finally{this.busy=false;this.cd.detectChanges()}
+  }
   withdraw(){return this.act(`/support-posts/${this.selected.id}/offers/${this.selected.ownOffer.id}/withdraw`,{expectedVersion:this.selected.ownOffer.version})}
   async notSelect(offer:any){await this.act(`/support-posts/${this.selected.id}/offers/${offer.id}/not-select`,{expectedVersion:offer.version})}
   async consent(offer:any){await this.act(`/support-posts/${this.selected.id}/consents`,{kind:'HANDOFF',offerId:offer.id,scopeRevision:this.selected.scopeRevision,expectedPostVersion:this.selected.version,effectiveDeadlineAt:this.selected.targetDeadlineAt||this.selected.deadlineAt})}

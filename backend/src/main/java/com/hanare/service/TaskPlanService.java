@@ -106,6 +106,8 @@ public class TaskPlanService {
         if(rows.isEmpty()) throw fail(HttpStatus.NOT_FOUND,"TASK_NOT_FOUND");
         var result=rows.get(0);
         boolean assigned="MEMBER".equals(membership)&&actor(auth).equals(result.get("assigneeUserId"));
+        if(DemoTokenPolicy.WORKSPACE.equals(workspaceId)&&"MEMBER".equals(membership)&&!assigned)
+            throw fail(HttpStatus.NOT_FOUND,"TASK_NOT_FOUND");
         boolean editable=assigned&&"APPROVED".equals(result.get("planStatus"))&&List.of("TODO","IN_PROGRESS","FIX_REQUIRED","UPDATE_REQUIRED").contains(result.get("workStatus"));
         if("MEMBER".equals(membership)&&!assigned){result.remove("reviewComment");result.remove("approvedBy");result.remove("reviewedAt");result.remove("recordedPoints");}
         result.put("allowedActions",Map.of("submit",editable,"help",editable,"proposeDeadline",editable,"start",editable&&"TODO".equals(result.get("workStatus")),"editPlan",assigned&&List.of("DRAFT","REVISION_REQUIRED").contains(result.get("planStatus"))));

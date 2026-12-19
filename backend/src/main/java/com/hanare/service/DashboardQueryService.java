@@ -44,7 +44,9 @@ public class DashboardQueryService {
         var role=workspaces.memberRole(workspaceId,actor);
         if(role.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"WORKSPACE_NOT_FOUND");
         boolean lead="LEAD".equals(role.get());
-        if(memberId!=null && (!lead || !"MEMBER".equals(workspaces.memberRole(workspaceId,memberId).orElse(null))))
+        boolean demo=DemoTokenPolicy.WORKSPACE.equals(workspaceId);
+        if(memberId!=null && (demo ? ((!lead && !actor.equals(memberId)) || workspaces.memberRole(workspaceId,memberId).isEmpty())
+            : (!lead || !"MEMBER".equals(workspaces.memberRole(workspaceId,memberId).orElse(null)))) )
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,"MEMBER_FILTER_FORBIDDEN");
         Map<String,Object> checkpoint=null;
         if(checkpointId!=null) {
@@ -61,16 +63,18 @@ public class DashboardQueryService {
         Instant now=clock.instant();
         for(var task:tasks) {
             if("APPROVED".equals(task.get("planStatus"))) {
-                if(isOverdue(task,now))overdue++;
+                if(isOverdue(task,now,demo))overdue++;
                 if(Boolean.TRUE.equals(task.get("hasHelp")) && !"DONE".equals(task.get("workStatus")))help++;
                 if("SUBMITTED".equals(task.get("workStatus")))pending++;
             }
-            task.put("overdue",isOverdue(task,now));
+            task.put("overdue",isOverdue(task,now,demo));
+            task.put("canReview",lead && Boolean.TRUE.equals(task.get("canReview")));
         }
-        List<Map<String,Object>> members=dashboards.members(workspaceId).stream().map(m->{
+        List<Map<String,Object>> members=(demo?dashboards.allMembers(workspaceId):dashboards.members(workspaceId)).stream().map(m->{
             Map<String,Object> row=new LinkedHashMap<>();row.put("id",m.getId());row.put("name",m.getName());return row;
         }).toList();
         UUID selectedCheckpoint=checkpoint==null?null:(UUID)checkpoint.get("id");
+        final Map<String,Object> currentCheckpoint=checkpoint;
         for(var member:members) {
             UUID id=(UUID)member.get("id");
             var assigned=tasks.stream().filter(t->id.equals(t.get("assigneeUserId")) && "APPROVED".equals(t.get("planStatus"))).toList();
@@ -80,6 +84,13 @@ public class DashboardQueryService {
             boolean caution=assigned.stream().anyMatch(t->(Boolean.TRUE.equals(t.get("hasHelp"))&&!"DONE".equals(t.get("workStatus"))) || List.of("FIX_REQUIRED","UPDATE_REQUIRED").contains(t.get("workStatus")));
             String risk=assigned.isEmpty()?"neutral":late>=3?"red":late>0||caution?"yellow":"green";
             int missing=selectedCheckpoint==null?0:Math.toIntExact(dashboards.missingForMember(selectedCheckpoint,id));
+            if(demo) {
+                long remaining=currentCheckpoint==null?0:assigned.stream().filter(t->!"DONE".equals(t.get("workStatus")) && withinCheckpoint(t,currentCheckpoint)).count();
+                int missed=Math.toIntExact(dashboards.consecutiveMissing(workspaceId,id));
+                long review=assigned.stream().filter(t->"SUBMITTED".equals(t.get("workStatus"))).count();
+                risk=late>=2 || missed>=2 ? "red" : remaining>0 || late>0 ? "yellow" : "green";
+                member.put("thisWeekRemaining",remaining);member.put("missedCheckpoints",missed);member.put("pendingReviewCount",review);
+            }
             member.put("risk",risk);member.put("overdueCount",late);member.put("missingReport",missing>0);
             member.put("taskCount",assigned.size());member.put("doneCount",assigned.stream().filter(t->"DONE".equals(t.get("workStatus"))).count());
             member.put("fixCount",needsFix);member.put("helpCount",needsHelp);
@@ -102,7 +113,14 @@ public class DashboardQueryService {
         Map<String,Object> progress=new LinkedHashMap<>();progress.put("done",done);progress.put("total",total);progress.put("percent",total==0?null:done*100/total);
         result.put("checkpoint",checkpoint);result.put("progress",progress);
         result.put("overdueCount",overdue);result.put("helpCount",help);result.put("pendingReviewCount",pending);result.put("missingReportCount",missingReports);
-        result.put("memberCards",lead?members:List.of());result.put("priorityTasks",priority);
+        result.put("memberCards",lead||demo?members:List.of());result.put("priorityTasks",priority);
+        if(demo) {
+            var state=dashboards.demoState(workspaceId).orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT,"Dữ liệu mẫu chưa sẵn sàng"));
+            long red=members.stream().filter(m->"red".equals(m.get("risk"))).count();
+            result.put("week",checkpoint==null?0:dashboards.weekNumber(workspaceId,(Instant)checkpoint.get("closesAt")));
+            result.put("totalWeeks",state.getTotalWeeks());result.put("runId",state.getRunId());
+            result.put("teamHealth",red>=2?"CRITICAL":red>0||overdue>0?"SLIGHT_DELAY":"ON_TRACK");
+        }
         return result;
     }
     public List<Map<String,Object>> memberTasks(UUID workspaceId,UUID memberId,Authentication auth){
@@ -122,8 +140,10 @@ public class DashboardQueryService {
             row.put("assigneeName",r.getAssigneeName());return row;
         }).toList();
     }
-    private static boolean isOverdue(Map<String,Object> t,Instant now) {
-        return "APPROVED".equals(t.get("planStatus")) && !List.of("DONE","SUBMITTED").contains(t.get("workStatus")) && ((Instant)t.get("currentDeadlineAt")).isBefore(now);
+    private static boolean isOverdue(Map<String,Object> t,Instant now,boolean demo) {
+        if(!"APPROVED".equals(t.get("planStatus")) || "DONE".equals(t.get("workStatus"))) return false;
+        if("SUBMITTED".equals(t.get("workStatus"))) return demo && Boolean.TRUE.equals(t.get("submittedLate"));
+        return ((Instant)t.get("currentDeadlineAt")).isBefore(now);
     }
     private static boolean withinCheckpoint(Map<String,Object> t,Map<String,Object> c) {
         Instant d=(Instant)t.get("currentDeadlineAt");
@@ -142,6 +162,7 @@ public class DashboardQueryService {
         row.put("hasHelp",t.getHasHelp());row.put("hasSupportPost",t.getHasSupportPost());
         row.put("submissionCheckpointId",t.getSubmissionCheckpointId());
         row.put("submissionCheckpointStatus",t.getSubmissionCheckpointStatus());row.put("submittedLate",t.getSubmittedLate());
+        row.put("canReview",t.getCanReview());
         return row;
     }
     private static int priority(Map<String,Object> t) {

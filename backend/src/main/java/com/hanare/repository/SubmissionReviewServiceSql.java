@@ -8,8 +8,8 @@ public final class SubmissionReviewServiceSql {
     public static final String Q3 = "SELECT request_hash,response_json::text AS response FROM api_idempotency WHERE workspace_id=? AND actor_id=? AND operation=? AND request_key=?";
     public static final String Q4 = """
             SELECT s.id AS submission_id,s.task_id,s.submitted_by,s.checkpoint_id,
-              t.current_assignee_user_id,t.original_assignee_user_id,t.work_status,t.plan_status,t.current_deadline_at,
-              t.points_percent,t.version,c.status AS checkpoint_status
+              t.title,t.current_assignee_user_id,t.original_assignee_user_id,t.work_status,t.plan_status,t.current_deadline_at,
+              t.points_percent,t.version,c.status AS checkpoint_status,c.opens_at AS checkpoint_opens_at,c.closes_at AS checkpoint_closes_at
             FROM task_submission s JOIN task t ON t.id=s.task_id
             JOIN checkpoint c ON c.id=s.checkpoint_id
             WHERE s.id=? AND t.workspace_id=? AND c.workspace_id=? FOR UPDATE OF t

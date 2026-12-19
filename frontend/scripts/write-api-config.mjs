@@ -1,10 +1,8 @@
 import { writeFileSync } from 'node:fs';
 
 const raw = process.env.API_BASE_URL?.trim();
-const baseUrl = raw || (process.env.VERCEL ? 'https://backend.example.com' : 'http://127.0.0.1:8080');
-if (process.env.VERCEL && !raw) {
-  console.warn('API_BASE_URL is unset. Using placeholder https://backend.example.com; API calls will not work until configured.');
-}
+if (process.env.VERCEL && !raw) throw new Error('API_BASE_URL is required for Vercel builds.');
+const baseUrl = raw || 'http://127.0.0.1:8080';
 let url;
 try {
   url = new URL(baseUrl);

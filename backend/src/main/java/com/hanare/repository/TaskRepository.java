@@ -28,6 +28,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity,UUID> {
     @Query(value="UPDATE task SET current_deadline_at=:deadline,version=version+1 WHERE id=:id",nativeQuery=true)
     int setFollowUpDeadline(@Param("id") UUID id,@Param("deadline") java.time.OffsetDateTime deadline);
     boolean existsByIdAndWorkspaceId(UUID id,UUID workspaceId);
+    boolean existsByIdAndWorkspaceIdAndCurrentAssignee_Id(UUID id,UUID workspaceId,UUID userId);
     long countByWorkspaceIdAndPlanStatus(UUID workspaceId,String planStatus);
     long countByWorkspaceIdAndPlanStatusAndWorkStatus(UUID workspaceId,String planStatus,String workStatus);
 }

@@ -1,5 +1,7 @@
 export abstract class DashboardPageView {
   vm:any;
+  get reviewImage():any { return this.vm.reviewImage; }
+  get week6():any { return this.vm.week6; }
   get workspaceId():any { return this.vm.workspaceId; }
   set workspaceId(value:any) { this.vm.workspaceId=value; }
   get lead():any { return this.vm.lead; }
@@ -68,6 +70,7 @@ export abstract class DashboardPageView {
   set detailOpen(value:any) { this.vm.detailOpen=value; }
   get detailTask():any { return this.vm.detailTask; }
   set detailTask(value:any) { this.vm.detailTask=value; }
+  get detailRow():any { return this.vm.detailRow; }
   get detailSubmissions():any { return this.vm.detailSubmissions; }
   set detailSubmissions(value:any) { this.vm.detailSubmissions=value; }
   get moduleOpen():any { return this.vm.moduleOpen; }
@@ -111,6 +114,7 @@ export abstract class DashboardPageView {
   openReports(...args:any[]):any { return this.vm.openReports(...args); }
   showReport(...args:any[]):any { return this.vm.showReport(...args); }
   openDetail(...args:any[]):any { return this.vm.openDetail(...args); }
+  closeDetail():any { return this.vm.closeDetail(); }
   openModules(...args:any[]):any { return this.vm.openModules(...args); }
   resetModuleForm(...args:any[]):any { return this.vm.resetModuleForm(...args); }
   selectModule(...args:any[]):any { return this.vm.selectModule(...args); }

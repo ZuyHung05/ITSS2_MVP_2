@@ -61,7 +61,12 @@ public class ApiService {
         UUID id=(UUID)rows.get(0).get("id"); return Map.of("accessToken",jwt.token(id),"tokenType","Bearer","expiresIn",3600,"user",me(id));
     }
     public Map<String,Object> me(Authentication a) { return me(user(a)); }
-    public List<Map<String,Object>> workspaces(Authentication a) { return db.queryForList(ApiServiceSql.Q6,user(a)); }
+    public List<Map<String,Object>> workspaces(Authentication a) {
+        var rows=db.queryForList(ApiServiceSql.Q6,user(a));
+        if(a.getDetails() instanceof com.hanare.security.DemoTokenPolicy.DemoAuthentication)
+            return rows.stream().filter(row -> com.hanare.security.DemoTokenPolicy.WORKSPACE.equals(row.get("id"))).toList();
+        return rows;
+    }
     @Transactional public Map<String,Object> create(ApiWorkspaceInput input,Authentication a) {
         String name=input==null||input.name()==null?"":input.name().trim(); if(name.isEmpty()||name.length()>200) throw error(HttpStatus.BAD_REQUEST,"INVALID_NAME"); UUID id=UUID.randomUUID(); db.update(ApiServiceSql.Q7,id,name,user(a)); return Map.of("id",id,"name",name,"role","LEAD","memberCount",1);
     }

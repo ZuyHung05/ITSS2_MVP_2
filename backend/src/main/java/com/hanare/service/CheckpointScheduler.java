@@ -29,6 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 public class CheckpointScheduler {
+    @Autowired(required=false) private DeadlineNotificationService slackDeadlines;
     private static final Logger log = LoggerFactory.getLogger(CheckpointScheduler.class);
     private final Phase2JpaRepository db;
     private final TransactionTemplate transactions;
@@ -47,6 +48,8 @@ public class CheckpointScheduler {
     public void tick() {
         List<UUID> workspaces = db.queryForList(CheckpointSchedulerSql.Q1, UUID.class);
         for (UUID id: workspaces) {
+            try { if(slackDeadlines!=null) slackDeadlines.scan(id,clock.instant(),"SCHEDULER",false,null); }
+            catch(RuntimeException ex) { log.warn("Slack deadline scan failed for workspace {}",id); }
             try { transactions.executeWithoutResult(status -> processWorkspace(id)); }
             catch (RuntimeException ex) { log.error("Checkpoint scheduler failed for workspace {}", id, ex); }
         }

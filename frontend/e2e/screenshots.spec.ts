@@ -21,7 +21,7 @@ test('Phase 1 screens and real data',async({page,request},info)=>{
   await page.goto('/login'); await shot(page,'login',project);
   await page.goto('/register'); await shot(page,'register',project);
   await login(page,'tl@hanare.local');
-  await expect(page.getByText('Hanare Demo')).toBeVisible();
+  await expect(page.getByText('Hanare Demo',{exact:true})).toBeVisible();
   await expect(page.locator('.topbar button')).toHaveCount(0);
   await expect(page.locator('.sidebar nav')).toHaveCount(0);
   await expect(page.locator('.footer .role, .mobile-header .role')).toHaveCount(0);
@@ -42,7 +42,7 @@ test('Phase 1 screens and real data',async({page,request},info)=>{
   await shot(page,'workspace-create-modal',project);
   await page.getByRole('button',{name:'Hủy'}).click();
   await page.goto(`/workspaces/${workspace}/members`);
-  await expect(page.getByText('Seed Member 5')).toBeVisible();
+  await expect(page.locator('.table-row').getByText('Seed Member 5')).toBeVisible();
   await expect(page.getByText('pending@example.test')).toBeVisible();
   await expect(page.locator('.invite-table-head')).toContainText('Email');
   await expect(page.locator('.invite-table-head')).toContainText('Trạng thái');
@@ -55,11 +55,11 @@ test('Phase 1 screens and real data',async({page,request},info)=>{
   await page.evaluate(()=>localStorage.removeItem('hanare_token'));
   await login(page,'member1@hanare.local');
   await page.goto(`/workspaces/${workspace}/members`);
-  await expect(page.getByText('Seed Member 5')).toBeVisible();
+  await expect(page.locator('.table-row').getByText('Seed Member 5')).toBeVisible();
   await expect(page.getByRole('button',{name:'Gửi lời mời'})).toHaveCount(0);
   await expect(page.getByText('Danh sách thành viên của Workspace')).toBeVisible();
   await expect(page.locator('.workspace-switcher small')).toHaveText('Hanare Demo');
-  await expect(page.locator('.footer .role')).toHaveText('Member');
+  await expect(page.locator('.footer .role')).toHaveText('Thành viên');
   await shot(page,'members-member',project);
   await request.post('http://127.0.0.1:8080/api/auth/register',{data:{email:'pending@example.test',displayName:'Pending Invite',password}});
   await page.evaluate(()=>localStorage.removeItem('hanare_token'));

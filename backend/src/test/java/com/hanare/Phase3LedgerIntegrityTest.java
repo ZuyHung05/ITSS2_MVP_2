@@ -44,6 +44,67 @@ import org.springframework.transaction.support.TransactionTemplate;
   assertThrows(DataAccessException.class,()->db.update("UPDATE point_ledger SET points_percent=11 WHERE id='f0000000-0000-4000-8000-000000000001'"));
   assertThrows(DataAccessException.class,()->db.update("DELETE FROM point_ledger WHERE id='f0000000-0000-4000-8000-000000000001'"));
  }
+ @Test void resetRoleCanDeleteOnlyDemoLedgerAndCannotBeImpersonatedBySessionFlag() throws Exception {
+  try (var c=db.getDataSource().getConnection()) {
+   c.setAutoCommit(false);
+   try (var s=c.createStatement()) {
+    String w="26000000-0000-4000-8000-000000000001";
+    s.execute("SELECT * FROM hanare_demo.reset_week6()");
+    String module,task,review,ledger,u;
+    try(var fixture=s.executeQuery("SELECT t.module_id,t.id,l.review_id,l.id,l.beneficiary_user_id FROM point_ledger l JOIN task t ON t.id=l.task_id WHERE t.workspace_id='"+w+"' LIMIT 1")) {
+     assertTrue(fixture.next()); module=fixture.getString(1); task=fixture.getString(2);
+     review=fixture.getString(3); ledger=fixture.getString(4); u=fixture.getString(5);
+    }
+    var save=c.setSavepoint();
+    assertThrows(java.sql.SQLException.class,()->s.execute("INSERT INTO point_ledger(id,task_id,review_id,beneficiary_user_id,points_percent) VALUES ('"+UUID.randomUUID()+"','"+task+"','"+review+"','"+u+"',10)"));
+    c.rollback(save);
+    save=c.setSavepoint();
+    assertThrows(java.sql.SQLException.class,()->s.execute("INSERT INTO point_ledger(id,task_id,review_id,beneficiary_user_id,points_percent) VALUES ('"+UUID.randomUUID()+"','"+task+"','"+review+"','10000000-0000-4000-8000-000000000002',10)"));
+    c.rollback(save);
+    save=c.setSavepoint();
+    assertThrows(java.sql.SQLException.class,()->s.execute("DELETE FROM workspace_member WHERE workspace_id='"+w+"' AND role='LEAD'"));
+    c.rollback(save);
+    save=c.setSavepoint();
+    assertThrows(java.sql.SQLException.class,()->s.execute("INSERT INTO task(id,workspace_id,module_id,title,start_at,deadline_at,current_deadline_at,difficulty,plan_status,work_status,original_assignee_user_id,current_assignee_user_id,points_percent) VALUES ('"+UUID.randomUUID()+"','"+w+"','"+module+"','Quá quỹ',now(),now(),now(),'EASY','APPROVED','TODO','"+u+"','"+u+"',95)"));
+    c.rollback(save);
+    save=c.setSavepoint();
+    s.execute("SELECT set_config('hanare.demo_reset','true',true)");
+    assertThrows(java.sql.SQLException.class,()->s.execute("DELETE FROM point_ledger WHERE id='"+ledger+"'"));
+    c.rollback(save);
+    String appRole="hanare_test_"+UUID.randomUUID().toString().replace("-","");
+    s.execute("CREATE ROLE "+appRole+" NOLOGIN");
+    s.execute("GRANT USAGE ON SCHEMA public TO "+appRole);
+    s.execute("GRANT SELECT, DELETE, UPDATE ON point_ledger TO "+appRole);
+    s.execute("SET LOCAL ROLE "+appRole);
+    var roleCheck=new com.hanare.config.LedgerRoleSafetyCheck(
+        new JdbcTemplate(new org.springframework.jdbc.datasource.SingleConnectionDataSource(c,true)));
+    assertDoesNotThrow(()->roleCheck.run(null));
+    save=c.setSavepoint();
+    assertThrows(java.sql.SQLException.class,()->s.execute("DELETE FROM point_ledger WHERE id='"+ledger+"'"));
+    c.rollback(save);
+    save=c.setSavepoint();
+    assertThrows(java.sql.SQLException.class,()->s.execute("UPDATE point_ledger SET points_percent=11 WHERE id='"+ledger+"'"));
+    c.rollback(save);
+    s.execute("RESET ROLE");
+    assertThrows(IllegalStateException.class,()->roleCheck.run(null));
+    s.execute("SET LOCAL ROLE hanare_week6_reset");
+    save=c.setSavepoint();
+    assertThrows(java.sql.SQLException.class,()->s.execute("DELETE FROM point_ledger WHERE id='f0000000-0000-4000-8000-000000000001'"));
+    c.rollback(save);
+    save=c.setSavepoint();
+    assertThrows(java.sql.SQLException.class,()->s.execute("UPDATE point_ledger SET points_percent=11 WHERE id='"+ledger+"'"));
+    c.rollback(save);
+    assertEquals(1,s.executeUpdate("DELETE FROM point_ledger WHERE id='"+ledger+"'"));
+    s.execute("RESET ROLE");
+    try(var rs=s.executeQuery("SELECT rolcanlogin, rolsuper FROM pg_roles WHERE rolname='hanare_week6_reset'")) {
+     assertTrue(rs.next()); assertFalse(rs.getBoolean(1)); assertFalse(rs.getBoolean(2));
+    }
+    try(var rs=s.executeQuery("SELECT count(*) FROM pg_auth_members WHERE roleid='hanare_week6_reset'::regrole OR member='hanare_week6_reset'::regrole")) {
+     assertTrue(rs.next()); assertEquals(0,rs.getInt(1));
+    }
+   } finally { c.rollback(); }
+  }
+ }
  @Test void failureAfterLedgerInsertRollsBackReviewAndRetrySucceeds(){
   db.execute("DROP TRIGGER IF EXISTS phase3_test_fail_notification ON app_notification");
   db.execute("DROP FUNCTION IF EXISTS phase3_test_fail_notification()");

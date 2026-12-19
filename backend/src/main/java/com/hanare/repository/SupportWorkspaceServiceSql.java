@@ -192,15 +192,22 @@ public final class SupportWorkspaceServiceSql {
     public static final String Q71 = """
             SELECT h.id,h.task_id AS "taskId",t.title,
               CASE WHEN h.to_user_id=? THEN 'RECEIVED' ELSE 'TRANSFERRED' END AS kind,
-              h.confirmed_at AS "occurredAt",t.points_percent AS "pointsPercent"
+              h.confirmed_at AS "occurredAt",t.points_percent AS "pointsPercent",t.work_status AS "workStatus"
             FROM task_handoff h JOIN task t ON t.id=h.task_id
             WHERE t.workspace_id=? AND (h.from_user_id=? OR h.to_user_id=?)
             UNION ALL
-            SELECT l.id,l.task_id,t.title,'AWARDED',l.recorded_at,l.points_percent
+            SELECT l.id,l.task_id,t.title,'AWARDED',l.recorded_at,l.points_percent,t.work_status
             FROM point_ledger l JOIN task t ON t.id=l.task_id
             WHERE t.workspace_id=? AND l.beneficiary_user_id=?
             """;
     public static final String Q72 = "SELECT * FROM (";
+    public static final String DEMO_PENDING_HISTORY = """
+            UNION ALL
+            SELECT t.id,t.id,t.title,'PENDING',t.created_at,t.points_percent,t.work_status
+            FROM task t WHERE t.workspace_id=? AND t.current_assignee_user_id=?
+              AND t.plan_status='APPROVED' AND t.work_status<>'DONE'
+              AND NOT EXISTS(SELECT 1 FROM task_handoff h WHERE h.task_id=t.id AND h.to_user_id=t.current_assignee_user_id)
+            """;
     public static final String Q73 = ") history WHERE 1=1";
     public static final String Q74 = " AND kind=?";
     public static final String Q75 = " AND title ILIKE ?";
@@ -212,5 +219,7 @@ public final class SupportWorkspaceServiceSql {
     public static String history(boolean direction,boolean query) { return Q72+Q71+Q73+(direction?Q74:"")+(query?Q75:""); }
     public static String historyCount(boolean direction,boolean query) { return Q76+history(direction,query)+") counted"; }
     public static String historyPage(boolean direction,boolean query) { return history(direction,query)+Q77; }
+    public static String demoHistory(boolean direction,boolean query) { return Q72+Q71+DEMO_PENDING_HISTORY+Q73+(direction?Q74:"")+(query?Q75:""); }
+    public static String demoHistoryCount(boolean direction,boolean query) { return Q76+demoHistory(direction,query)+") counted"; }
     public static String postById(boolean lock) { return Q3+(lock?Q4:""); }
 }

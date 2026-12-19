@@ -33,6 +33,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @org.springframework.stereotype.Service
 public class SubmissionReviewService {
+    @Autowired(required=false) private SlackBusinessEvents slackEvents;
     private final Phase2JpaRepository db;
     private final ObjectMapper json;
     private final TaskSubmissionService submissions;
@@ -49,11 +50,33 @@ public class SubmissionReviewService {
     }
 
     @Transactional
+    public Map<String,Object> reviewTask(UUID taskId,String key,TaskReviewByTaskInput input,Authentication auth) {
+        if(input==null || input.submissionId()==null || input.decision()==null)
+            throw fail(HttpStatus.BAD_REQUEST,"INVALID_REVIEW");
+        var workspaces=db.queryForList("SELECT workspace_id FROM task WHERE id=?",UUID.class,taskId);
+        if(workspaces.isEmpty()) throw fail(HttpStatus.NOT_FOUND,"TASK_NOT_FOUND");
+        var roles=db.queryForList(SubmissionReviewServiceSql.Q2,String.class,workspaces.get(0),(UUID)auth.getPrincipal());
+        if(roles.isEmpty()) throw fail(HttpStatus.NOT_FOUND,"WORKSPACE_NOT_FOUND");
+        if(!"LEAD".equals(roles.get(0))) throw fail(HttpStatus.FORBIDDEN,"LEAD_REQUIRED");
+        if(db.queryForObject("SELECT count(*) FROM task_submission WHERE task_id=? AND id=?",Integer.class,taskId,input.submissionId())!=1)
+            throw fail(HttpStatus.CONFLICT,"SUBMISSION_TASK_MISMATCH");
+        String decision=switch(input.decision()) {
+            case "APPROVED" -> "ACCEPTED";
+            case "FIX_REQUIRED" -> "FIX_REQUIRED";
+            default -> throw fail(HttpStatus.BAD_REQUEST,"INVALID_DECISION");
+        };
+        return review(workspaces.get(0),input.submissionId(),key,
+            new TaskReviewReviewInput(input.expectedVersion(),decision,input.comment(),input.nextDeadlineAt()),auth);
+    }
+
+    @Transactional
     public Map<String,Object> review(UUID workspaceId,UUID submissionId,
         String key,TaskReviewReviewInput input,Authentication auth) {
         UUID reviewer=(UUID)auth.getPrincipal();
         if(input==null||input.expectedVersion()==null||key==null||key.isBlank()||key.length()>160) throw fail(HttpStatus.BAD_REQUEST,"INVALID_REVIEW");
         if(!List.of("ACCEPTED","FIX_REQUIRED","UPDATE_REQUIRED").contains(input.decision())) throw fail(HttpStatus.BAD_REQUEST,"INVALID_DECISION");
+        boolean demo=DemoTokenPolicy.WORKSPACE.equals(workspaceId);
+        if(demo) db.queryForObject("SELECT CAST(pg_advisory_xact_lock(hashtextextended(?::text,0)) AS text)",String.class,workspaceId);
         if(db.queryForList(SubmissionReviewServiceSql.Q1,UUID.class,workspaceId).isEmpty()) throw fail(HttpStatus.NOT_FOUND,"WORKSPACE_NOT_FOUND");
         var roles=db.queryForList(SubmissionReviewServiceSql.Q2,String.class,workspaceId,reviewer);
         if(roles.isEmpty()) throw fail(HttpStatus.NOT_FOUND,"WORKSPACE_NOT_FOUND");
@@ -70,7 +93,11 @@ public class SubmissionReviewService {
         UUID taskId=(UUID)row.get("task_id"),assignee=(UUID)row.get("current_assignee_user_id"),submitter=(UUID)row.get("submitted_by");
         if(reviewer.equals(assignee)||reviewer.equals(submitter)||reviewer.equals(row.get("original_assignee_user_id")))
             throw fail(HttpStatus.FORBIDDEN,"SELF_REVIEW_FORBIDDEN");
-        if(!"CLOSED".equals(row.get("checkpoint_status"))) throw fail(HttpStatus.CONFLICT,"CHECKPOINT_NOT_CLOSED");
+        boolean openDemo=demo && "OPEN".equals(row.get("checkpoint_status")) &&
+            !((Timestamp)row.get("checkpoint_opens_at")).toInstant().isAfter(clock.instant()) &&
+            ((Timestamp)row.get("checkpoint_closes_at")).toInstant().isAfter(clock.instant());
+        if(!"CLOSED".equals(row.get("checkpoint_status")) && !openDemo) throw fail(HttpStatus.CONFLICT,"CHECKPOINT_NOT_CLOSED");
+        if(!assignee.equals(submitter)) throw fail(HttpStatus.CONFLICT,"STALE_SUBMISSION");
         if(!"SUBMITTED".equals(row.get("work_status"))||!"APPROVED".equals(row.get("plan_status"))) throw fail(HttpStatus.CONFLICT,"TASK_NOT_SUBMITTED");
         UUID latest=db.queryForObject(SubmissionReviewServiceSql.Q5,UUID.class,taskId);
         if(!submissionId.equals(latest)) throw fail(HttpStatus.CONFLICT,"STALE_SUBMISSION");
@@ -97,7 +124,7 @@ public class SubmissionReviewService {
         if(accepted) {
             int handoff=db.queryForObject(SubmissionReviewServiceSql.Q10,Integer.class,taskId,assignee);
             BigDecimal points=(BigDecimal)row.get("points_percent");
-            if(handoff>0 && assignee.equals(submitter) && points.signum()>0) {
+            if((handoff>0 || demo) && assignee.equals(submitter) && points.signum()>0) {
                 db.update(SubmissionReviewServiceSql.Q11,UUID.randomUUID(),taskId,reviewId,assignee,points);
                 db.update(SubmissionReviewServiceSql.Q12,taskId);
                 db.update(SubmissionReviewServiceSql.Q13,taskId);
@@ -115,6 +142,10 @@ public class SubmissionReviewService {
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("reviewId",reviewId);result.put("taskId",taskId);result.put("workStatus",accepted?"DONE":input.decision());result.put("award",award);
         db.update(SubmissionReviewServiceSql.Q18,workspaceId,reviewer,operation,key,requestHash,write(result));
+        if(slackEvents!=null && List.of("ACCEPTED","FIX_REQUIRED").contains(input.decision()))
+            slackEvents.publish(workspaceId,assignee,"TASK_REVIEW_FEEDBACK",reviewId.toString(),
+                "Phản hồi công việc: "+row.get("title")+" · "+(accepted?"Duyệt đạt":"Trả lại")+" · "+(comment==null?"":comment)
+                +" /my-tasks?workspaceId="+workspaceId+"&taskId="+taskId);
         return result;
     }
 }

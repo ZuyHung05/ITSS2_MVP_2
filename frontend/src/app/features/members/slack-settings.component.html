@@ -1,0 +1,27 @@
+<p *ngIf="error && !settings" class="error" role="alert">{{error}}</p>
+<section class="slack-card" *ngIf="settings">
+  <h2>Cấu hình Thông báo Slack</h2>
+  <div class="fields">
+    <label><span>Bật thông báo Slack</span><input type="checkbox" [(ngModel)]="settings.slackEnabled"></label>
+    <label><span>Slack Channel ID</span><input type="text" [(ngModel)]="settings.slackChannelId" placeholder="C..."></label>
+  </div>
+  <h3>Người nhận</h3>
+  <div class="member" *ngFor="let member of settings.members">
+    <strong>{{member.displayName}}</strong>
+    <label><span>Slack User ID</span><input type="text" [(ngModel)]="member.slackUserId" placeholder="U..."></label>
+  </div>
+  <div class="actions">
+    <button nz-button nzType="primary" [disabled]="busy" (click)="save()">Lưu cấu hình</button>
+    <button nz-button [disabled]="busy" (click)="test()">Gửi tin nhắn test</button>
+  </div>
+  <div class="actions">
+    <label><input type="checkbox" [(ngModel)]="forceResend"> Bỏ qua chống trùng (Chế độ Demo)</label>
+    <button nz-button [disabled]="busy" (click)="scan()">Quét &amp; gửi cảnh báo hạn chót ngay</button>
+  </div>
+  <p *ngIf="result" role="status">{{result}}</p>
+  <p *ngIf="error" class="error" role="alert">{{error}}</p>
+  <h3>Lịch sử gửi gần đây</h3>
+  <div class="logs"><table><thead><tr><th>Thời gian</th><th>Sự kiện</th><th>Đích</th><th>Trạng thái</th></tr></thead>
+    <tbody><tr *ngFor="let log of settings.recentLogs"><td>{{log.createdAt | date:'dd/MM HH:mm'}}</td><td>{{log.eventType}} <small class="demo" *ngIf="log.forceResend">Demo</small></td><td>{{log.targetChannel || '—'}}</td><td><span class="state" [ngClass]="stateClass(log.status)">{{log.status}}</span></td></tr></tbody>
+  </table></div>
+</section>

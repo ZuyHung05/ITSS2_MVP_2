@@ -36,6 +36,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @org.springframework.stereotype.Service
 public class TaskSubmissionService {
+    @Autowired(required=false) private SlackBusinessEvents slackEvents;
+    @Autowired(required=false) private EvidenceStorageService evidenceStorage;
     private final Phase2JpaRepository db;
     private final ObjectMapper json;
     private final Clock clock;
@@ -74,21 +76,36 @@ public class TaskSubmissionService {
         String key,TaskSubmissionSubmissionInput input,Authentication auth) {
         UUID actor=(UUID)auth.getPrincipal();
         if(key==null||key.isBlank()||key.length()>160||input==null||input.expectedVersion()==null) throw fail(HttpStatus.BAD_REQUEST,"INVALID_INPUT");
+        if(DemoTokenPolicy.WORKSPACE.equals(workspaceId))
+            db.queryForObject("SELECT CAST(pg_advisory_xact_lock(hashtextextended(?::text,0)) AS text)",String.class,workspaceId);
         if(db.queryForList(TaskSubmissionServiceSql.Q2,UUID.class,workspaceId).isEmpty())
             throw fail(HttpStatus.NOT_FOUND,"WORKSPACE_NOT_FOUND");
         if(!"MEMBER".equals(role(workspaceId,actor))) throw fail(HttpStatus.FORBIDDEN,"TL_TASK_NOT_ALLOWED");
-        String requestHash=hash(input);
+        Object hashInput=input;
+        if(input.evidenceImageUrl()==null) {
+            var legacy=new LinkedHashMap<String,Object>();
+            legacy.put("expectedVersion",input.expectedVersion());legacy.put("resultText",input.resultText());legacy.put("evidenceUrl",input.evidenceUrl());
+            hashInput=legacy;
+        }
+        String requestHash=hash(hashInput);
         var previous=db.queryForList(TaskSubmissionServiceSql.Q3,workspaceId,actor,"submit:"+taskId,key);
         if(!previous.isEmpty()) {
             if(!requestHash.equals(previous.get(0).get("request_hash"))) throw fail(HttpStatus.CONFLICT,"IDEMPOTENCY_KEY_REUSED");
             try { return json.readValue((String)previous.get(0).get("response"),Map.class); }
             catch(JsonProcessingException ex) { throw new IllegalStateException(ex); }
         }
-        String result=required(input.resultText(),10000), url=evidence(input.evidenceUrl());
+        boolean hasImage=input.evidenceImageUrl()!=null && !input.evidenceImageUrl().isBlank();
+        String result=hasImage?(input.resultText()==null?"":input.resultText().trim()):required(input.resultText(),10000);
+        if(result.length()>10000) throw fail(HttpStatus.BAD_REQUEST,"INVALID_INPUT");
+        String url=hasImage?null:evidence(input.evidenceUrl());
         var rows=db.queryForList(TaskSubmissionServiceSql.Q4,taskId,workspaceId);
         if(rows.isEmpty()) throw fail(HttpStatus.NOT_FOUND,"TASK_NOT_FOUND");
         var task=rows.get(0);
         if(!actor.equals(task.get("current_assignee_user_id"))) throw fail(HttpStatus.FORBIDDEN,"TASK_ASSIGNEE_REQUIRED");
+        if(hasImage) {
+            if(evidenceStorage==null) throw fail(HttpStatus.SERVICE_UNAVAILABLE,"Chưa cấu hình ảnh minh chứng");
+            evidenceStorage.validateForSubmission(workspaceId,taskId,actor,input.evidenceImageUrl());
+        }
         if(!"APPROVED".equals(task.get("plan_status"))||!List.of("TODO","IN_PROGRESS","FIX_REQUIRED","UPDATE_REQUIRED").contains(task.get("work_status")))
             throw fail(HttpStatus.CONFLICT,"TASK_LOCKED");
         if(((Number)task.get("version")).longValue()!=input.expectedVersion()) throw fail(HttpStatus.CONFLICT,"STALE_VERSION");
@@ -102,13 +119,16 @@ public class TaskSubmissionService {
         snapshot.put("originalDeadlineAt",((Timestamp)task.get("deadline_at")).toInstant().toString());
         snapshot.put("currentDeadlineAt",deadline.toInstant().toString());snapshot.put("difficulty",task.get("difficulty"));
         db.update(TaskSubmissionServiceSql.Q5,
-            submission,taskId,checkpoint,actor,result,url,Timestamp.from(now),deadline,write(snapshot));
+            submission,taskId,checkpoint,actor,result,url,Timestamp.from(now),deadline,write(snapshot),hasImage?input.evidenceImageUrl():null);
         db.update(TaskSubmissionServiceSql.Q6,taskId);
         UUID lead=db.queryForObject(TaskSubmissionServiceSql.Q7,UUID.class,workspaceId);
         db.update(TaskSubmissionServiceSql.Q8,UUID.randomUUID(),workspaceId,lead,"submission:"+submission+":"+lead,"{\"taskId\":\""+taskId+"\",\"submissionId\":\""+submission+"\"}");
         Map<String,Object> response=new LinkedHashMap<>();
         response.put("submissionId",submission);response.put("checkpointId",checkpoint);response.put("submittedAt",now);response.put("taskId",taskId);response.put("workStatus","SUBMITTED");
         db.update(TaskSubmissionServiceSql.Q9,workspaceId,actor,"submit:"+taskId,key,requestHash,write(response));
+        if(slackEvents!=null) slackEvents.publish(workspaceId,lead,"TASK_SUBMITTED",submission.toString(),
+            "Bài nộp mới: "+task.get("title")+" · "+db.queryForObject("SELECT display_name FROM users WHERE id=?",String.class,actor)
+            +" "+"/workspaces/"+workspaceId+"/dashboard?taskId="+taskId);
         return response;
     }
 

@@ -32,8 +32,12 @@ public class TaskDeadlineService {
     private static ResponseStatusException fail(HttpStatus s,String c){return new ResponseStatusException(s,c);}
     public List<Map<String,Object>> history(UUID workspaceId,UUID taskId,Authentication auth){
         UUID user=(UUID)auth.getPrincipal();
-        if(workspaces.memberRole(workspaceId,user).isEmpty())throw fail(HttpStatus.NOT_FOUND,"WORKSPACE_NOT_FOUND");
+        var membership=workspaces.memberRole(workspaceId,user);
+        if(membership.isEmpty())throw fail(HttpStatus.NOT_FOUND,"WORKSPACE_NOT_FOUND");
         if(!tasks.existsByIdAndWorkspaceId(taskId,workspaceId))throw fail(HttpStatus.NOT_FOUND,"TASK_NOT_FOUND");
+        if(DemoTokenPolicy.WORKSPACE.equals(workspaceId)&&!"LEAD".equals(membership.get())
+            &&!tasks.existsByIdAndWorkspaceIdAndCurrentAssignee_Id(taskId,workspaceId,user))
+            throw fail(HttpStatus.NOT_FOUND,"TASK_NOT_FOUND");
         return events.findByTaskIdOrderByCreatedAtDescIdDesc(taskId).stream().map(e->{
             Map<String,Object> row=new java.util.LinkedHashMap<>();
             row.put("id",e.id());row.put("kind",e.kind());row.put("oldDeadlineAt",e.oldDeadlineAt());

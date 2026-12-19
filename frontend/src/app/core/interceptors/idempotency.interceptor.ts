@@ -4,7 +4,7 @@ import { tap } from 'rxjs';
 const pending=new Map<string,string>();
 
 export const idempotencyInterceptor:HttpInterceptorFn=(request,next)=>{
-  if(request.method!=='POST'||!request.url.includes('/api/workspaces/')||request.headers.has('Idempotency-Key'))
+  if(request.method!=='POST'||!(/\/api\/(workspaces|tasks|support-requests)\//.test(request.url))||request.headers.has('Idempotency-Key'))
     return next(request);
   const operation=`${request.method}|${request.urlWithParams}|${request.headers.get('Authorization')}|${JSON.stringify(request.body)}`;
   let key=pending.get(operation);

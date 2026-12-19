@@ -20,6 +20,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DashboardRepository extends JpaRepository<TaskEntity,UUID> {
+    String CAN_REVIEW = """
+        t.plan_status='APPROVED' AND t.work_status='SUBMITTED' AND s.id IS NOT NULL
+        AND s.submitted_by=t.current_assignee_user_id AND w.tl_user_id<>s.submitted_by
+        AND w.tl_user_id<>t.original_assignee_user_id
+        AND NOT EXISTS(SELECT 1 FROM task_review r WHERE r.submission_id=s.id)
+        AND c.workspace_id=t.workspace_id
+        AND (c.status='CLOSED' OR (t.workspace_id='26000000-0000-4000-8000-000000000001'::uuid
+          AND c.status='OPEN' AND c.opens_at<=now() AND c.closes_at>now()))
+        """;
     interface CheckpointRow {
         UUID getId(); Instant getOpensAt(); Instant getClosesAt();String getTimezoneId();
         String getStatus();Boolean getRecoveredLate();
@@ -28,9 +37,10 @@ public interface DashboardRepository extends JpaRepository<TaskEntity,UUID> {
         UUID getId();String getTitle();String getDifficulty();String getPlanStatus();String getWorkStatus();
         Instant getCurrentDeadlineAt();UUID getAssigneeUserId();UUID getOriginalAssigneeUserId();String getAssigneeName();Long getVersion();
         Boolean getHasHelp();Boolean getHasSupportPost();UUID getSubmissionCheckpointId();
-        String getSubmissionCheckpointStatus();Boolean getSubmittedLate();
+        String getSubmissionCheckpointStatus();Boolean getSubmittedLate();Boolean getCanReview();
     }
     interface MemberRow {UUID getId();String getName();}
+    interface DemoStateRow {UUID getRunId();Integer getTotalWeeks();}
     interface ReviewRow {
         UUID getTaskId();String getTitle();Long getVersion();UUID getSubmissionId();
         UUID getCheckpointId();Instant getSubmittedAt();Instant getDeadlineAtSubmission();String getAssigneeName();
@@ -45,14 +55,32 @@ public interface DashboardRepository extends JpaRepository<TaskEntity,UUID> {
           u.display_name AS "assigneeName",t.version,
           EXISTS(SELECT 1 FROM help_request h WHERE h.task_id=t.id AND h.status='OPEN') AS "hasHelp",
           EXISTS(SELECT 1 FROM support_post p WHERE p.task_id=t.id) AS "hasSupportPost",
-          (SELECT s.checkpoint_id FROM task_submission s WHERE s.task_id=t.id ORDER BY s.submitted_at DESC,s.id DESC LIMIT 1) AS "submissionCheckpointId",
-          (SELECT c.status FROM task_submission s JOIN checkpoint c ON c.id=s.checkpoint_id WHERE s.task_id=t.id ORDER BY s.submitted_at DESC,s.id DESC LIMIT 1) AS "submissionCheckpointStatus",
-          (SELECT s.submitted_at > s.deadline_at_submission FROM task_submission s WHERE s.task_id=t.id ORDER BY s.submitted_at DESC,s.id DESC LIMIT 1) AS "submittedLate"
-        FROM task t JOIN users u ON u.id=t.current_assignee_user_id WHERE t.workspace_id=:workspaceId
+          s.checkpoint_id AS "submissionCheckpointId",c.status AS "submissionCheckpointStatus",
+          s.submitted_at > s.deadline_at_submission AS "submittedLate", (
+        """ + CAN_REVIEW + """
+          ) AS "canReview"
+        FROM task t JOIN users u ON u.id=t.current_assignee_user_id JOIN workspace w ON w.id=t.workspace_id
+        LEFT JOIN LATERAL (SELECT x.* FROM task_submission x WHERE x.task_id=t.id ORDER BY x.submitted_at DESC,x.id DESC LIMIT 1) s ON true
+        LEFT JOIN checkpoint c ON c.id=s.checkpoint_id WHERE t.workspace_id=:workspaceId
         """,nativeQuery=true)
     List<TaskRow> tasks(@Param("workspaceId") UUID workspaceId);
     @Query(value="SELECT wm.user_id AS id,u.display_name AS name FROM workspace_member wm JOIN users u ON u.id=wm.user_id WHERE wm.workspace_id=:workspaceId AND wm.role='MEMBER' ORDER BY u.display_name,wm.user_id",nativeQuery=true)
     List<MemberRow> members(@Param("workspaceId") UUID workspaceId);
+    @Query(value="SELECT wm.user_id AS id,u.display_name AS name FROM workspace_member wm JOIN users u ON u.id=wm.user_id WHERE wm.workspace_id=:workspaceId ORDER BY wm.user_id",nativeQuery=true)
+    List<MemberRow> allMembers(@Param("workspaceId") UUID workspaceId);
+    @Query(value="SELECT run_id AS \"runId\",total_weeks AS \"totalWeeks\" FROM week6_demo_state WHERE workspace_id=:workspaceId",nativeQuery=true)
+    Optional<DemoStateRow> demoState(@Param("workspaceId") UUID workspaceId);
+    @Query(value="SELECT count(*) FROM checkpoint WHERE workspace_id=:workspaceId AND closes_at<=:closeAt",nativeQuery=true)
+    long weekNumber(@Param("workspaceId") UUID workspaceId,@Param("closeAt") Instant closeAt);
+    @Query(value="""
+        SELECT count(*) FROM (
+          SELECT sum(CASE WHEN r.status='MISSING' THEN 0 ELSE 1 END)
+            OVER (ORDER BY c.closes_at DESC,c.id DESC) AS stopped
+          FROM checkpoint c LEFT JOIN checkpoint_report r ON r.checkpoint_id=c.id AND r.user_id=:memberId
+          WHERE c.workspace_id=:workspaceId AND c.status='CLOSED'
+        ) consecutive WHERE stopped=0
+        """,nativeQuery=true)
+    long consecutiveMissing(@Param("workspaceId") UUID workspaceId,@Param("memberId") UUID memberId);
     @Query(value="SELECT count(*) FROM checkpoint_report WHERE checkpoint_id=:checkpointId AND user_id=:memberId AND status='MISSING'",nativeQuery=true)
     long missingForMember(@Param("checkpointId") UUID checkpointId,@Param("memberId") UUID memberId);
     @Query(value="SELECT count(*) FROM checkpoint_report r JOIN workspace_member wm ON wm.user_id=r.user_id AND wm.workspace_id=:workspaceId AND wm.role='MEMBER' WHERE r.checkpoint_id=:checkpointId AND r.status='MISSING'",nativeQuery=true)
@@ -61,8 +89,10 @@ public interface DashboardRepository extends JpaRepository<TaskEntity,UUID> {
         SELECT t.id AS "taskId",t.title,t.version,s.id AS "submissionId",s.checkpoint_id AS "checkpointId",
           s.submitted_at AS "submittedAt",s.deadline_at_submission AS "deadlineAtSubmission",u.display_name AS "assigneeName"
         FROM task t JOIN LATERAL (SELECT x.* FROM task_submission x WHERE x.task_id=t.id ORDER BY x.submitted_at DESC,x.id DESC LIMIT 1) s ON true
-        JOIN checkpoint c ON c.id=s.checkpoint_id JOIN users u ON u.id=t.current_assignee_user_id
-        WHERE t.workspace_id=:workspaceId AND t.plan_status='APPROVED' AND t.work_status='SUBMITTED' AND c.status='CLOSED'
+        JOIN checkpoint c ON c.id=s.checkpoint_id JOIN users u ON u.id=t.current_assignee_user_id JOIN workspace w ON w.id=t.workspace_id
+        WHERE t.workspace_id=:workspaceId AND (
+        """ + CAN_REVIEW + """
+        )
         ORDER BY c.closes_at,s.submitted_at,t.id
         """,nativeQuery=true)
     List<ReviewRow> reviewQueue(@Param("workspaceId") UUID workspaceId);

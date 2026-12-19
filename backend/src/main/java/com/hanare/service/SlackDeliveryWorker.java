@@ -11,11 +11,7 @@ import com.hanare.config.*;
 import com.hanare.exception.*;
 
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -32,8 +28,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class SlackDeliveryWorker {
     private static final Logger log=LoggerFactory.getLogger(SlackDeliveryWorker.class);
     private final Phase2JpaRepository db;private final TransactionTemplate transactions;private final Environment environment;
-    private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
-    public SlackDeliveryWorker(Phase2JpaRepository db,TransactionTemplate transactions,Environment environment){this.db=db;this.transactions=transactions;this.environment=environment;}
+    private final SlackWebhookClient webhook;
+    @org.springframework.beans.factory.annotation.Autowired
+    public SlackDeliveryWorker(Phase2JpaRepository db,TransactionTemplate transactions,Environment environment,SlackWebhookClient webhook){this.db=db;this.transactions=transactions;this.environment=environment;this.webhook=webhook;}
+    public SlackDeliveryWorker(Phase2JpaRepository db,TransactionTemplate transactions,Environment environment){this(db,transactions,environment,new SlackWebhookClient(environment,new com.fasterxml.jackson.databind.ObjectMapper()));}
     @Scheduled(fixedDelayString="${checkpoint.slack-delivery-delay-ms:30000}")
     public void tick(){
         List<UUID> ids=db.queryForList(SlackDeliveryWorkerSql.Q1,UUID.class);
@@ -54,12 +52,10 @@ public class SlackDeliveryWorker {
     }
     protected int send(UUID workspace,String destination) throws Exception {
         if(environment.acceptsProfiles(Profiles.of("dev","test"))){log.info("Fake Slack reminder for workspace {} destination {}",workspace,destination);return 200;}
-        String key="SLACK_WEBHOOK_"+workspace.toString().replace("-","").toUpperCase();
-        String webhook=System.getenv(key);
-        if(webhook==null||webhook.isBlank())return 503;
-        var request=HttpRequest.newBuilder(URI.create(webhook)).timeout(Duration.ofSeconds(5)).header("Content-Type","application/json")
-            .POST(HttpRequest.BodyPublishers.ofString("{\"text\":\"Hanare: Checkpoint sắp chốt sau 6 giờ. Vui lòng hoàn thành báo cáo tuần.\"}")).build();
-        return http.send(request,HttpResponse.BodyHandlers.discarding()).statusCode();
+        var result=webhook.send(workspace,"Hanare: Kỳ báo cáo sắp chốt sau 6 giờ. Vui lòng hoàn thành báo cáo tuần.");
+        if("SKIPPED".equals(result.status())) return 503;
+        if(result.httpCode()==null) throw new IOException("Không xác định kết quả gửi");
+        return result.httpCode();
     }
     private void mark(UUID id,String status,int attempt,Instant next,String error){
         db.update(SlackDeliveryWorkerSql.Q4,status,attempt,next==null?null:java.sql.Timestamp.from(next),error,id);

@@ -35,6 +35,53 @@ class TeamDashboardTest {
     static final UUID TL=UUID.fromString("10000000-0000-4000-8000-000000000001");
     static final UUID MEMBER=UUID.fromString("10000000-0000-4000-8000-000000000002");
     static UsernamePasswordAuthenticationToken as(UUID id) { return new UsernamePasswordAuthenticationToken(id,null,List.of()); }
+    @Test @Transactional void week6CardsUseCurrentAssigneeAndConsecutiveMissingReports() {
+        db.queryForMap("SELECT * FROM hanare_demo.reset_week6()");
+        UUID demo=UUID.fromString("26000000-0000-4000-8000-000000000001");
+        UUID minh=UUID.fromString("26100000-0000-4000-8000-000000000001");
+        UUID lan=UUID.fromString("26100000-0000-4000-8000-000000000002");
+        UUID hai=UUID.fromString("26100000-0000-4000-8000-000000000005");
+        var data=api.dashboard(demo,null,null,as(minh));
+        assertEquals(6L,data.get("week")); assertEquals(10,data.get("totalWeeks"));
+        assertEquals("SLIGHT_DELAY",data.get("teamHealth"));
+        var cards=(List<Map<String,Object>>)data.get("memberCards");
+        assertEquals(5,cards.size());
+        var expected=Map.of("Minh",List.of("green",0L,0,0),"Lan",List.of("yellow",1L,0,0),
+            "Hoàng",List.of("green",0L,0,0),"Nam",List.of("yellow",1L,0,0),"Hải",List.of("red",0L,2,2));
+        for(var card:cards) {
+            var values=expected.get(card.get("name"));assertNotNull(values);
+            assertEquals(values,List.of(card.get("risk"),card.get("thisWeekRemaining"),card.get("overdueCount"),card.get("missedCheckpoints")));
+        }
+        var memberView=api.dashboard(demo,null,null,as(lan));
+        assertEquals(5,((List<?>)memberView.get("memberCards")).size());
+        assertThrows(ResponseStatusException.class,()->api.memberTasks(demo,hai,as(lan)));
+        assertEquals(2,api.memberTasks(demo,hai,as(minh)).stream().filter(t->Boolean.TRUE.equals(t.get("overdue"))).count());
+        UUID task=db.queryForObject("SELECT id FROM task WHERE workspace_id=? AND current_assignee_user_id=? AND work_status='IN_PROGRESS'",UUID.class,demo,lan);
+        UUID current=db.queryForObject("SELECT id FROM checkpoint WHERE workspace_id=? AND status='OPEN'",UUID.class,demo);
+        db.update("UPDATE task SET work_status='SUBMITTED' WHERE id=?",task);
+        db.update("INSERT INTO task_submission(id,task_id,checkpoint_id,submitted_by,result_text,submitted_at,deadline_at_submission) SELECT ?,t.id,?,?,'Đã nộp',now(),t.current_deadline_at FROM task t WHERE t.id=?",UUID.randomUUID(),current,lan,task);
+        var submitted=(List<Map<String,Object>>)api.dashboard(demo,null,null,as(minh)).get("memberCards");
+        var lanCard=submitted.stream().filter(c->lan.equals(c.get("id"))).findFirst().orElseThrow();
+        assertEquals(1L,lanCard.get("thisWeekRemaining"));assertEquals(1L,lanCard.get("pendingReviewCount"));
+        db.update("UPDATE task SET work_status='DONE' WHERE id=?",task);
+        var approved=(List<Map<String,Object>>)api.dashboard(demo,null,null,as(minh)).get("memberCards");
+        assertEquals(0L,approved.stream().filter(c->lan.equals(c.get("id"))).findFirst().orElseThrow().get("thisWeekRemaining"));
+        db.update("UPDATE checkpoint_report SET status='SUBMITTED' WHERE user_id=? AND checkpoint_id=(SELECT id FROM checkpoint WHERE workspace_id=? AND status='CLOSED' ORDER BY closes_at DESC OFFSET 1 LIMIT 1)",hai,demo);
+        db.update("INSERT INTO checkpoint_report(id,checkpoint_id,user_id,status) SELECT ?,id,?,'MISSING' FROM checkpoint WHERE workspace_id=? AND status='CLOSED' ORDER BY closes_at DESC OFFSET 2 LIMIT 1",UUID.randomUUID(),hai,demo);
+        var nonConsecutive=(List<Map<String,Object>>)api.dashboard(demo,null,null,as(minh)).get("memberCards");
+        assertEquals(1,nonConsecutive.stream().filter(c->hai.equals(c.get("id"))).findFirst().orElseThrow().get("missedCheckpoints"));
+        db.update("UPDATE checkpoint_report SET status='MISSING' WHERE user_id=? AND checkpoint_id=(SELECT id FROM checkpoint WHERE workspace_id=? AND status='CLOSED' ORDER BY closes_at DESC OFFSET 1 LIMIT 1)",hai,demo);
+        db.update("INSERT INTO checkpoint_report(id,checkpoint_id,user_id,status) SELECT gen_random_uuid(),id,?,'MISSING' FROM checkpoint WHERE workspace_id=? AND status='CLOSED' ORDER BY closes_at DESC LIMIT 2",lan,demo);
+        assertEquals("CRITICAL",api.dashboard(demo,null,null,as(minh)).get("teamHealth"));
+        db.update("UPDATE checkpoint_report SET status='SUBMITTED' WHERE checkpoint_id IN (SELECT id FROM checkpoint WHERE workspace_id=?)",demo);
+        db.update("UPDATE task SET current_deadline_at=(SELECT opens_at FROM checkpoint WHERE id=?) WHERE id=(SELECT id FROM task WHERE workspace_id=? AND current_assignee_user_id=? ORDER BY id LIMIT 1)",current,demo,hai);
+        db.update("UPDATE task SET current_deadline_at=(SELECT closes_at FROM checkpoint WHERE id=?) WHERE id=(SELECT id FROM task WHERE workspace_id=? AND current_assignee_user_id=? ORDER BY id OFFSET 1 LIMIT 1)",current,demo,hai);
+        var boundary=(List<Map<String,Object>>)api.dashboard(demo,null,null,as(minh)).get("memberCards");
+        var haiCard=boundary.stream().filter(c->hai.equals(c.get("id"))).findFirst().orElseThrow();
+        assertEquals(1L,haiCard.get("thisWeekRemaining"));assertEquals(1,haiCard.get("overdueCount"));assertEquals("yellow",haiCard.get("risk"));
+        db.update("UPDATE task SET current_deadline_at=(SELECT closes_at FROM checkpoint WHERE id=?) WHERE workspace_id=? AND current_assignee_user_id=?",current,demo,hai);
+        assertEquals("ON_TRACK",api.dashboard(demo,null,null,as(minh)).get("teamHealth"));
+    }
     @Test void countsOnlyApprovedAndKeepsOverdueHelpAsOneTask() {
         var result=api.dashboard(W,null,null,as(TL));
         var progress=(Map<?,?>)result.get("progress");

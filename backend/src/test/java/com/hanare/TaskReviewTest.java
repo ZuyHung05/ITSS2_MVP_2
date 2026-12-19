@@ -86,4 +86,10 @@ class TaskReviewTest {
         assertEquals(403,assertThrows(ResponseStatusException.class,()->api.review(W,HELPER_SUBMISSION,UUID.randomUUID().toString(),input,as(member))).getStatusCode().value());
         assertEquals(404,assertThrows(ResponseStatusException.class,()->api.review(otherWorkspace,HELPER_SUBMISSION,UUID.randomUUID().toString(),input,as(member))).getStatusCode().value());
     }
+    @Test @Transactional void ordinaryWorkspaceStillRequiresClosedCheckpoint() {
+        db.update("UPDATE checkpoint SET status='OPEN' WHERE id=(SELECT checkpoint_id FROM task_submission WHERE id=?)",HELPER_SUBMISSION);
+        var input=new TaskReviewReviewInput(0L,"ACCEPTED",null,null);
+        var error=assertThrows(ResponseStatusException.class,()->api.review(W,HELPER_SUBMISSION,UUID.randomUUID().toString(),input,as(TL)));
+        assertEquals(409,error.getStatusCode().value());
+    }
 }

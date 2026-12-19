@@ -1,3 +1,4 @@
+<ng-container *ngIf="!week6">
 <div class="p3-heading"><div><h1>{{view==='support'?'Support Workspace':'My Contributions'}}</h1><p>{{view==='support'?'Tự nguyện hỗ trợ và bàn giao task':'Điểm đã xác nhận và lịch sử đóng góp'}}</p></div></div>
 <div *ngIf="error" class="p3-error" role="alert"><span>{{error}}</span><button nz-button (click)="load()">Thử lại</button></div>
 <div *ngIf="loading" class="p3-panel p3-skeleton">Đang tải dữ liệu…</div>
@@ -16,3 +17,25 @@
 <nz-modal [(nzVisible)]="refreshOpen" nzTitle="Làm mới phạm vi" [nzFooter]="null" (nzOnCancel)="refreshOpen=false"><ng-container *nzModalContent><p>{{selected?.title}} · +{{selected?.pointsPercent}}%</p><div class="p3-refresh-form"><label>Mô tả công khai<textarea [(ngModel)]="publicDescription" rows="3"></textarea></label><label>Hạn xử lý tiếp (nếu cần)<input type="datetime-local" [(ngModel)]="targetDeadline"></label></div><p>Đề nghị cũ cần được gửi lại sau khi phạm vi đổi.</p><div class="modal-actions"><button nz-button (click)="refreshOpen=false">Hủy</button><button nz-button nzType="primary" [disabled]="busy" (click)="refresh()">Xác nhận</button></div></ng-container></nz-modal>
 <nz-modal [(nzVisible)]="cancelOpen" nzTitle="Hủy tìm người" [nzFooter]="null" (nzOnCancel)="cancelOpen=false"><ng-container *nzModalContent><label>Lý do<input [(ngModel)]="reason"></label><div class="modal-actions"><button nz-button (click)="cancelOpen=false">Hủy</button><button nz-button nzDanger [disabled]="busy||!reason.trim()" (click)="cancel()">Xác nhận hủy</button></div></ng-container></nz-modal>
 <nz-modal [(nzVisible)]="reopenOpen" nzTitle="Mở lại tìm người" [nzFooter]="null" (nzOnCancel)="reopenOpen=false"><ng-container *nzModalContent><p>Người đang thực hiện phải xác nhận mở lại trước khi TL quyết định.</p><label>Lý do<input [(ngModel)]="reason"></label><div class="modal-actions"><button nz-button (click)="reopenOpen=false">Hủy</button><button nz-button nzType="primary" [disabled]="busy||!reason.trim()" (click)="reopen()">Mở lại</button></div></ng-container></nz-modal>
+
+</ng-container>
+<ng-container *ngIf="week6">
+  <div class="p3-heading"><h1>Khu hỗ trợ</h1></div>
+  <div *ngIf="error" class="p3-error" role="alert">{{error}}</div>
+  <div class="week6-support-grid">
+    <button class="week6-support-card" *ngFor="let post of posts" (click)="open(post)">
+      <strong>{{post.title}}</strong><span class="p3-badge" [ngClass]="post.difficulty.toLowerCase()">{{difficultyLabel(post.difficulty)}}</span>
+      <span>{{post.status==='OPEN'?'Đang cần hỗ trợ':'Đã có người nhận'}}</span><span>Hạn: {{(post.targetDeadlineAt||post.deadlineAt)|date:'dd/MM HH:mm'}}</span><b class="week6-points">+{{post.pointsPercent}}%</b>
+    </button>
+  </div>
+  <div class="p3-empty" *ngIf="!posts.length&&!loading">Chưa có việc cần hỗ trợ.</div>
+  <div class="p3-foot" *ngIf="total>size"><button (click)="previous()" [disabled]="page===0">Trước</button><span>{{page+1}}</span><button (click)="next()" [disabled]="(page+1)*size>=total">Sau</button></div>
+  <div class="p3-backdrop" *ngIf="selected" (click)="close()"></div>
+  <aside class="p3-drawer" *ngIf="selected" role="dialog" aria-modal="true" aria-label="Chi tiết hỗ trợ">
+    <button class="p3-close" (click)="close()" aria-label="Đóng">×</button><h2>{{selected.title}}</h2>
+    <p><span class="p3-badge" [ngClass]="selected.difficulty.toLowerCase()">{{difficultyLabel(selected.difficulty)}}</span> · {{selected.status==='OPEN'?'Đang cần hỗ trợ':'Đã có người nhận'}}</p>
+    <h3>Đầu ra</h3><p>{{selected.expectedOutput}}</p><p>Hạn: {{(selected.targetDeadlineAt||selected.deadlineAt)|date:'dd/MM/yyyy HH:mm'}}</p>
+    <p><strong class="week6-points">+{{selected.pointsPercent}}%</strong> điểm đóng góp</p><p>Cộng sau khi duyệt</p>
+    <button nz-button nzType="primary" *ngIf="selected.status==='OPEN'&&!lead&&selected.assigneeId!==userId" [disabled]="busy" (click)="claim()">Nhận hỗ trợ</button>
+  </aside>
+</ng-container>

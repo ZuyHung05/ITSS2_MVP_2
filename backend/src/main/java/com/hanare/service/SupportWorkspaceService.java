@@ -25,6 +25,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @org.springframework.stereotype.Service
 public class SupportWorkspaceService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private SlackBusinessEvents slackEvents;
+    @org.springframework.beans.factory.annotation.Autowired private Phase2IdempotencyService idempotency;
     private final Phase2JpaRepository db;
     private final ObjectMapper json;
     public SupportWorkspaceService(Phase2JpaRepository db, ObjectMapper json) {
@@ -114,6 +116,35 @@ public class SupportWorkspaceService {
         if (!"APPROVED".equals(p.get("planStatus")) || List.of("SUBMITTED","DONE").contains(p.get("workStatus")))
             throw fail(HttpStatus.CONFLICT, "TASK_NOT_PUBLISHABLE");
     }
+    @Transactional public Map<String,Object> claimDemo(UUID postId,SupportClaimInput input,String key,Authentication auth) {
+        if(input==null || input.expectedPostVersion()==null || input.expectedTaskVersion()==null || input.scopeRevision()==null)
+            throw fail(HttpStatus.BAD_REQUEST,"INVALID_INPUT");
+        UUID workspace=DemoTokenPolicy.WORKSPACE,user=actor(auth);
+        db.queryForObject("SELECT CAST(pg_advisory_xact_lock(hashtextextended(?::text,0)) AS text)",String.class,workspace);
+        return idempotency.run(workspace,user,"demo-claim:"+postId,key,input,200,()->{
+            if(!"MEMBER".equals(role(workspace,user))) throw fail(HttpStatus.FORBIDDEN,"HELPER_INVALID");
+            var p=post(workspace,postId,true);activeTask(p);pointReady(workspace,p);freshScope(p);
+            if(!"OPEN".equals(p.get("status"))) throw fail(HttpStatus.CONFLICT,"HANDOFF_CONFLICT");
+            if(user.equals(p.get("assigneeId"))) throw fail(HttpStatus.FORBIDDEN,"HELPER_INVALID");
+            if(version(p)!=input.expectedPostVersion() || ((Number)p.get("taskVersion")).longValue()!=input.expectedTaskVersion() || revision(p)!=input.scopeRevision())
+                throw fail(HttpStatus.CONFLICT,"STALE_VERSION");
+            UUID task=(UUID)p.get("taskId");
+            if(db.queryForObject(SupportWorkspaceServiceSql.Q34,Integer.class,task)>0 || db.queryForObject(SupportWorkspaceServiceSql.Q35,Integer.class,task)>0)
+                throw fail(HttpStatus.CONFLICT,"TASK_LOCKED");
+            Timestamp target=(Timestamp)(p.get("targetDeadlineAt")!=null?p.get("targetDeadlineAt"):p.get("deadlineAt"));
+            if(!target.toInstant().isAfter(Instant.now())) throw fail(HttpStatus.CONFLICT,"NEXT_DEADLINE_REQUIRED");
+            UUID cp=checkpoint(workspace,target.toInstant()),offer=UUID.randomUUID(),handoff=UUID.randomUUID();
+            db.update("INSERT INTO support_offer(id,post_id,helper_user_id,status,scope_revision,round_no,scope_snapshot) VALUES(?,?,?,'SELECTED',?,?,CAST(? AS jsonb))",
+                offer,postId,user,revision(p),round(p),p.get("scopeSnapshot"));
+            db.update(SupportWorkspaceServiceSql.Q38,handoff,task,offer,p.get("assigneeId"),user,user,null,round(p),p.get("scopeSnapshot"),p.get("deadlineAt"),target,cp);
+            db.update(SupportWorkspaceServiceSql.Q39,user,target,task);
+            if(!target.equals(p.get("deadlineAt"))) db.update(SupportWorkspaceServiceSql.Q40,UUID.randomUUID(),task,p.get("deadlineAt"),target,user,handoff);
+            db.update(SupportWorkspaceServiceSql.Q42,postId,round(p));db.update(SupportWorkspaceServiceSql.Q43,postId);
+            event(postId,user,"HANDOFF",round(p));
+            var result=new LinkedHashMap<String,Object>();result.put("status","CLAIMED");result.put("taskId",task);
+            result.put("currentAssigneeId",user);result.put("handoffId",handoff);result.put("award",null);return result;
+        });
+    }
     private void pointReady(UUID workspace, Map<String,Object> p) {
         if (((BigDecimal)p.get("pointsPercent")).signum() <= 0) throw fail(HttpStatus.CONFLICT, "POINT_BUDGET_NOT_READY");
         BigDecimal total = db.queryForObject(SupportWorkspaceServiceSql.Q10, BigDecimal.class, workspace);
@@ -156,6 +187,9 @@ public class SupportWorkspaceService {
         event(postId,user,"OFFER_SENT",round(p));
         UUID lead=db.queryForObject(SupportWorkspaceServiceSql.Q17,UUID.class,workspace);
         notifyUser(workspace,lead,"SUPPORT_OFFER","support-offer:"+id,postId,(UUID)p.get("taskId"));
+        if(slackEvents!=null) slackEvents.publish(workspace,lead,"SUPPORT_HANDOFF","offer:"+id,
+            "Đề nghị hỗ trợ công việc "+db.queryForObject("SELECT title FROM task WHERE id=?",String.class,p.get("taskId"))
+            +" /support-workspace?workspaceId="+workspace+"&postId="+postId);
         long offerVersion=db.queryForObject(SupportWorkspaceServiceSql.Q18,Long.class,id);
         return Map.of("offerId",id,"status","PENDING","version",offerVersion);
     }
@@ -258,6 +292,9 @@ public class SupportWorkspaceService {
         db.update(SupportWorkspaceServiceSql.Q43,postId);
         event(postId,user,"HANDOFF",round(p));
         notifyUser(workspace,helper,"SUPPORT_HANDOFF","support-handoff:"+handoff,postId,task);
+        if(slackEvents!=null) slackEvents.publish(workspace,helper,"SUPPORT_HANDOFF","handoff:"+handoff,
+            "Đã bàn giao công việc "+db.queryForObject("SELECT title FROM task WHERE id=?",String.class,task)
+            +" /support-workspace?workspaceId="+workspace+"&postId="+postId);
         notifyUser(workspace,(UUID)p.get("assigneeId"),"SUPPORT_HANDOFF","support-handoff:"+handoff,postId,task);
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("handoffId",handoff);result.put("taskId",task);result.put("currentAssigneeId",helper);
@@ -376,9 +413,9 @@ public class SupportWorkspaceService {
         BigDecimal potential=db.queryForObject(SupportWorkspaceServiceSql.Q68,BigDecimal.class,workspaceId,user);
         BigDecimal allocated=db.queryForObject(SupportWorkspaceServiceSql.Q69,BigDecimal.class,workspaceId);
         BigDecimal confirmedBudget=db.queryForObject(SupportWorkspaceServiceSql.Q70,BigDecimal.class,workspaceId);
-        result.put("confirmedPoints",confirmed);result.put("potentialRemaining",potential);
+        result.put("confirmedPoints",confirmed);result.put("potentialRemaining",potential);result.put("pendingPoints",potential);
         result.put("allocatedBudget",allocated);result.put("unallocatedBudget",BigDecimal.valueOf(100).subtract(allocated));
-        result.put("confirmedBudget",confirmedBudget);result.put("recognitionScope","SUPPORT_LEDGER_ONLY");
+        result.put("confirmedBudget",confirmedBudget);result.put("recognitionScope",DemoTokenPolicy.WORKSPACE.equals(workspaceId)?"ALL_APPROVED_LEDGER":"SUPPORT_LEDGER_ONLY");
         return result;
     }
     public Map<String,Object> history(UUID workspaceId,int page,
@@ -386,14 +423,16 @@ public class SupportWorkspaceService {
         String query,Authentication auth) {
         UUID user=actor(auth);role(workspaceId,user);
         if (page<0 || size<1 || size>100) throw fail(HttpStatus.BAD_REQUEST,"INVALID_PAGE");
-        if (direction!=null && !List.of("RECEIVED","TRANSFERRED","AWARDED").contains(direction)) throw fail(HttpStatus.BAD_REQUEST,"INVALID_DIRECTION");
+        boolean demo=DemoTokenPolicy.WORKSPACE.equals(workspaceId);
+        if (direction!=null && !List.of("RECEIVED","TRANSFERRED","AWARDED","PENDING").contains(direction)) throw fail(HttpStatus.BAD_REQUEST,"INVALID_DIRECTION");
         if (query!=null && query.length()>100) throw fail(HttpStatus.BAD_REQUEST,"INVALID_QUERY");
         var args=new ArrayList<Object>(List.of(user,workspaceId,user,user,workspaceId,user));
+        if(demo) { args.add(workspaceId);args.add(user); }
         if (direction!=null) args.add(direction);
         if (query!=null && !query.isBlank()) args.add("%"+query.trim()+"%");
-        int total=db.queryForObject(SupportWorkspaceServiceSql.historyCount(direction!=null,query!=null&&!query.isBlank()),Integer.class,args.toArray());
+        int total=db.queryForObject(demo?SupportWorkspaceServiceSql.demoHistoryCount(direction!=null,query!=null&&!query.isBlank()):SupportWorkspaceServiceSql.historyCount(direction!=null,query!=null&&!query.isBlank()),Integer.class,args.toArray());
         args.add(size);args.add(page*size);
-        var items=db.queryForList(SupportWorkspaceServiceSql.historyPage(direction!=null,query!=null&&!query.isBlank()),args.toArray());
+        var items=db.queryForList(demo?SupportWorkspaceServiceSql.demoHistory(direction!=null,query!=null&&!query.isBlank())+SupportWorkspaceServiceSql.Q77:SupportWorkspaceServiceSql.historyPage(direction!=null,query!=null&&!query.isBlank()),args.toArray());
         return Map.of("items",items,"total",total,"page",page,"size",size);
     }
 }

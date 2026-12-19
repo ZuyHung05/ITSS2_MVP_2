@@ -1,3 +1,6 @@
+import { inject } from '@angular/core';
+import { demoError } from '../../../shared/utils/demo-error';
+import { SessionService } from '../../../core/auth/session.service';
 import { TaskDrawerComponent } from '../task-drawer/task-drawer.component';
 import { TaskDialogsComponent } from '../task-dialogs/task-dialogs.component';
 import { TasksApiService } from '../../../core/api/tasks-api.service';
@@ -20,6 +23,7 @@ import { CheckpointDto, CheckpointReportDto, DeadlineEventDto, HelpRequestDto, M
   templateUrl: './my-tasks.component.html', styleUrl: './my-tasks.component.less'
 })
 export class MyTasksComponent implements OnChanges {
+  private readonly session=inject(SessionService);
   viewSnapshot:any=this;
   private refreshView(){this.viewSnapshot=new Proxy(this,{});this.cd.detectChanges()}
   @Input() workspaceId = '';
@@ -32,6 +36,11 @@ export class MyTasksComponent implements OnChanges {
   search = ''; status = ''; difficulty = '';
   taskPage=0;
   resultText = ''; evidenceUrl = '';
+  imageFile:File|null=null;imagePreview='';imageUrl='';
+  get week6(){return this.workspaceId==='26000000-0000-4000-8000-000000000001'}
+  get sampleImage(){return sessionStorage.getItem('hanare_demo_image')||''}
+  chooseImage(event:Event){const file=(event.target as HTMLInputElement).files?.[0];if(!file)return;if(this.imagePreview.startsWith('blob:'))URL.revokeObjectURL(this.imagePreview);this.imageFile=file;this.imageUrl='';this.imagePreview=URL.createObjectURL(file);this.mutationKeys.delete('image');this.formError=''}
+  useSample(){if(!this.sampleImage)return;if(this.imagePreview.startsWith('blob:'))URL.revokeObjectURL(this.imagePreview);this.imageFile=null;this.imageUrl=this.sampleImage;this.imagePreview=this.sampleImage;this.formError=''}
   helpOpen = false; helpReason = ''; requestedSupport = ''; helpError = ''; helps: HelpRequestDto[] = [];
   deadlineOpen = false; proposedDeadline = ''; deadlineError = '';
   proposalOpen=false; proposalError='';proposal={title:'',description:'',expectedOutput:'',startAt:'',deadlineAt:'',difficulty:'MEDIUM'};
@@ -41,12 +50,18 @@ export class MyTasksComponent implements OnChanges {
     ?[{id:edit.moduleId,title:edit.moduleTitle||'Module hiện tại',assigneeUserId:edit.assigneeUserId},...this.modules]:this.modules}
   constructor(private tasksApi: TasksApiService, private cd: ChangeDetectorRef, private phase2Api: Phase2ApiService) {}
   private api(p:string){return this.tasksApi.url(this.workspaceId,p)}
-  private options() { return { headers: { Authorization: `Bearer ${localStorage.getItem('hanare_token')}` } }; }
-  private message(e: unknown) { const error=e as HttpErrorResponse;const body=error?.error as {detail?:string;message?:string}|undefined;
+  private options() { return { headers: { Authorization: `Bearer ${this.session.token}` } }; }
+  private message(e: unknown) { if(this.week6)return demoError(e);const error=e as HttpErrorResponse;const body=error?.error as {detail?:string;message?:string}|undefined;
     return body?.detail || body?.message || error?.statusText || 'Có lỗi xảy ra. Hãy thử lại.'; }
   private keyFor(operation:string,body:unknown){const fingerprint=JSON.stringify(body);const old=this.mutationKeys.get(operation);
     if(old?.body===fingerprint)return old.key;const key=crypto.randomUUID();this.mutationKeys.set(operation,{body:fingerprint,key});return key}
-  async ngOnChanges() { this.mutationKeys.clear();this.drawerOpen=false;this.selected=null;this.reportOpen=false;this.report=null;if (this.workspaceId) await this.load(); }
+  private loadedWorkspace='';
+  async ngOnChanges() {
+    if(this.workspaceId===this.loadedWorkspace)return;
+    this.loadedWorkspace=this.workspaceId;
+    this.mutationKeys.clear();this.drawerOpen=false;this.selected=null;this.reportOpen=false;this.report=null;
+    if(this.workspaceId)await this.load();
+  }
   async load() {
     try {
       this.error = '';
@@ -62,6 +77,9 @@ export class MyTasksComponent implements OnChanges {
       catch { this.checkpoint = null; }
     } catch (e) { this.error = this.message(e); }
     this.refreshView();
+    const linkedTask=new URLSearchParams(location.search).get('taskId');
+    if(linkedTask&&this.tasks.some(task=>task.id===linkedTask)&&!this.drawerOpen)
+      setTimeout(()=>{if(!this.drawerOpen)this.open({id:linkedTask});},100);
   }
   get visibleTasks() {
     return this.tasks.filter(t => (!this.search || t.title.toLocaleLowerCase().includes(this.search.toLocaleLowerCase()))
@@ -83,12 +101,12 @@ export class MyTasksComponent implements OnChanges {
   get drawerWidth() { return window.innerWidth <= 700 ? '100vw' : '500px'; }
   get handoff() { return !!this.selected && this.handoffTask(this.selected); }
   get statusLabel() { if(this.selected&&this.overdue(this.selected))return 'Quá hạn';
-    return ({ TODO: 'Chưa bắt đầu', IN_PROGRESS: 'Đang làm', SUBMITTED: 'Chờ TL duyệt',
-      FIX_REQUIRED: 'Cần sửa', UPDATE_REQUIRED: 'Cần cập nhật', DONE: 'DONE' } as Record<string, string>)[this.selected?.workStatus||'']
+    return ({ TODO: 'Chưa bắt đầu', IN_PROGRESS: 'Đang làm', SUBMITTED: this.week6?'Chờ duyệt':'Chờ TL duyệt',
+      FIX_REQUIRED: 'Cần sửa', UPDATE_REQUIRED: 'Cần cập nhật', DONE: this.week6?'Đã xong':'DONE' } as Record<string, string>)[this.selected?.workStatus||'']
       || ({ DRAFT: 'Nháp', PENDING_APPROVAL: 'Chờ duyệt KH', REVISION_REQUIRED: 'Sửa kế hoạch' } as Record<string, string>)[this.selected?.planStatus||''] || '';
   }
   rowLabel(t: TaskSummaryDto) { return this.overdue(t)?'Quá hạn':t.planStatus !== 'APPROVED' ? ({ DRAFT: 'Nháp', PENDING_APPROVAL: 'Chờ duyệt KH', REVISION_REQUIRED: 'Sửa kế hoạch' } as Record<string,string>)[t.planStatus] || t.planStatus
-    : ({ TODO: 'Chưa bắt đầu', IN_PROGRESS: 'Đang làm', SUBMITTED: 'Chờ TL duyệt', FIX_REQUIRED: 'Cần sửa', UPDATE_REQUIRED: 'Cần cập nhật', DONE: 'DONE' } as Record<string,string>)[t.workStatus] || t.workStatus; }
+    : ({ TODO: 'Chưa bắt đầu', IN_PROGRESS: 'Đang làm', SUBMITTED: this.week6?'Chờ duyệt':'Chờ TL duyệt', FIX_REQUIRED: 'Cần sửa', UPDATE_REQUIRED: 'Cần cập nhật', DONE: this.week6?'Đã xong':'DONE' } as Record<string,string>)[t.workStatus] || t.workStatus; }
   badge(t: TaskSummaryDto) { if(this.overdue(t))return 'rose'; if (t.workStatus === 'DONE') return 'green'; if (t.workStatus === 'SUBMITTED') return 'blue';
     if (['FIX_REQUIRED', 'UPDATE_REQUIRED'].includes(t.workStatus)) return 'amber';
     if (t.planStatus !== 'APPROVED') return 'gray';
@@ -96,16 +114,17 @@ export class MyTasksComponent implements OnChanges {
   difficultyClass(value: string) { return value === 'HARD' ? 'rose' : value === 'MEDIUM' ? 'amber' : 'green'; }
   async open(t: Pick<TaskSummaryDto,'id'>) {
     try {
-      if(this.selected?.id!==t.id){this.helpReason='';this.requestedSupport='';this.mutationKeys.clear();this.helpError='';this.proposedDeadline='';this.deadlineError='';this.helpOpen=false;this.deadlineOpen=false;}
+      if(this.selected?.id!==t.id){if(this.imagePreview.startsWith('blob:'))URL.revokeObjectURL(this.imagePreview);this.imagePreview='';this.imageFile=null;this.imageUrl='';this.helpReason='';this.requestedSupport='';this.mutationKeys.clear();this.helpError='';this.proposedDeadline='';this.deadlineError='';this.helpOpen=false;this.deadlineOpen=false;}
       this.formError = ''; this.selected = await firstValueFrom(this.tasksApi.get<TaskDetailDto>(this.api(`/tasks/${t.id}`), this.options()));
       this.submissions = await this.phase2Api.listAll<SubmissionDto>(this.api(`/tasks/${t.id}/submissions`),this.options().headers);
-      this.planHistory=await this.phase2Api.listAll<PlanRevisionDto>(this.api(`/tasks/${t.id}/plan-revisions`),this.options().headers);
+      this.planHistory=this.week6?[]:await this.phase2Api.listAll<PlanRevisionDto>(this.api(`/tasks/${t.id}/plan-revisions`),this.options().headers);
       this.deadlineHistory=await this.phase2Api.listAll<DeadlineEventDto>(this.api(`/tasks/${t.id}/deadline-history`),this.options().headers);
-      this.helps = !this.lead ? await this.phase2Api.listAll<HelpRequestDto>(this.api(`/tasks/${t.id}/help-requests`),this.options().headers) : [];
+      this.helps = !this.week6&&!this.lead ? await this.phase2Api.listAll<HelpRequestDto>(this.api(`/tasks/${t.id}/help-requests`),this.options().headers) : [];
+      if(this.week6&&this.submissions[0]?.evidenceImageUrl){const image=this.submissions[0].evidenceImageUrl;if(this.imagePreview.startsWith('blob:'))URL.revokeObjectURL(this.imagePreview);this.imagePreview=image.startsWith('/api/evidence-images/')?URL.createObjectURL(await firstValueFrom(this.tasksApi.image(image))):image;this.imageFile=null;this.imageUrl=''}
       this.resultText = ''; this.evidenceUrl = ''; this.drawerOpen = true; this.refreshView();
     } catch (e) { this.error = this.message(e); }
   }
-  close() { this.drawerOpen = false; this.selected = null; this.submissions = [];this.planHistory=[];this.deadlineHistory=[]; this.helps=[];this.helpOpen=false;this.deadlineOpen=false;this.mutationKeys.clear(); }
+  close() { if(this.imagePreview.startsWith('blob:'))URL.revokeObjectURL(this.imagePreview);this.imagePreview='';this.imageFile=null;this.imageUrl='';this.drawerOpen = false; this.selected = null; this.submissions = [];this.planHistory=[];this.deadlineHistory=[]; this.helps=[];this.helpOpen=false;this.deadlineOpen=false;this.mutationKeys.clear(); }
   async proposeDeadline() {
     if (!this.editable || !this.selected || this.busy) return;
     if (!validFutureDate(this.proposedDeadline)) {this.deadlineError='Chọn hạn mới trong tương lai.';return;}
@@ -124,24 +143,26 @@ export class MyTasksComponent implements OnChanges {
   }
   async askHelp() {
     if (!this.editable || !this.selected || this.busy) return;
-    if (!validHelpFields(this.helpReason,this.requestedSupport)) { this.helpError='Nhập vướng mắc và hỗ trợ mong muốn.';return; }
+    if (!this.week6 && !validHelpFields(this.helpReason,this.requestedSupport)) { this.helpError='Nhập vướng mắc và hỗ trợ mong muốn.';return; }
     this.busy=true;this.helpError='';
-    try {const body={expectedVersion:this.selected.version,privateReason:this.helpReason,requestedSupport:this.requestedSupport};
-      const operation=`help:${this.selected.id}`;await firstValueFrom(this.tasksApi.post(this.api(`/tasks/${this.selected.id}/help-requests`),
+    try {const body=this.week6?{expectedVersion:this.selected.version}:{expectedVersion:this.selected.version,privateReason:this.helpReason,requestedSupport:this.requestedSupport};
+      const operation=`help:${this.selected.id}`;await firstValueFrom(this.tasksApi.post(this.week6?this.tasksApi.globalUrl(`/tasks/${this.selected.id}/help-request`):this.api(`/tasks/${this.selected.id}/help-requests`),
       body,{headers:{...this.options().headers,'Idempotency-Key':this.keyFor(operation,body)}}));
-      this.mutationKeys.delete(operation);this.helpOpen=false;this.helpReason='';this.requestedSupport='';await this.open({id:this.selected.id});
+      this.mutationKeys.delete(operation);this.helpOpen=false;this.helpReason='';this.requestedSupport='';await this.open({id:this.selected.id});await this.load();
     } catch(e){this.helpError=this.message(e)} finally {this.busy=false;this.refreshView()}
   }
   async submit() {
     if (!this.selected || !this.editable || this.busy) return;
     this.formError = '';
-    if (!this.resultText.trim() || !/^https:\/\/[^\s/]+/.test(this.evidenceUrl)) { this.formError = 'Nhập mô tả kết quả và link HTTPS hợp lệ.'; return; }
+    if(this.week6 && !this.imageFile && !this.imageUrl){this.formError='Chọn ảnh minh chứng.';return}
+    if (!this.week6 && (!this.resultText.trim() || !/^https:\/\/[^\s/]+/.test(this.evidenceUrl))) { this.formError = 'Nhập mô tả kết quả và link HTTPS hợp lệ.'; return; }
     this.busy = true;
     try {
-      const body={ expectedVersion: this.selected.version, resultText: this.resultText, evidenceUrl: this.evidenceUrl };
+      if(this.week6 && this.imageFile && !this.imageUrl){const data=new FormData();data.append('file',this.imageFile);const imageKey=this.keyFor('image',{name:this.imageFile.name,size:this.imageFile.size,lastModified:this.imageFile.lastModified});const uploaded=await firstValueFrom(this.tasksApi.post<{evidenceImageUrl:string}>(this.tasksApi.globalUrl(`/tasks/${this.selected.id}/evidence-image`),data,{headers:{...this.options().headers,'Idempotency-Key':imageKey}}));this.imageUrl=uploaded.evidenceImageUrl}
+      const body=this.week6?{expectedVersion:this.selected.version,resultText:this.resultText,evidenceImageUrl:this.imageUrl}:{ expectedVersion: this.selected.version, resultText: this.resultText, evidenceUrl: this.evidenceUrl };
       const operation=`submission:${this.selected.id}`;
       const headers = { ...this.options().headers, 'Idempotency-Key': this.keyFor(operation,body) };
-      await firstValueFrom(this.tasksApi.post(this.api(`/tasks/${this.selected.id}/submissions`),
+      await firstValueFrom(this.tasksApi.post(this.week6?this.tasksApi.globalUrl(`/tasks/${this.selected.id}/submit`):this.api(`/tasks/${this.selected.id}/submissions`),
         body, { headers }));
       this.mutationKeys.delete(operation);
       const id = this.selected.id; await this.load(); await this.open({ id });
@@ -171,7 +192,7 @@ export class MyTasksComponent implements OnChanges {
   }
   newTask(){this.editingTask=null;this.draft={moduleId:'',title:'',description:'',expectedOutput:'',startAt:'',deadlineAt:'',difficulty:'MEDIUM'};this.formError='';this.createOpen=true}
   editDraft(){if(!this.selected||this.lead||!['DRAFT','REVISION_REQUIRED'].includes(this.selected.planStatus))return;
-    const t=this.selected;this.editingTask=t;this.formError='';this.draft={moduleId:t.moduleId,title:t.title,description:t.description,expectedOutput:t.expectedOutput,startAt:this.localInput(t.startAt),deadlineAt:this.localInput(t.currentDeadlineAt),difficulty:t.difficulty};this.createOpen=true;
+    const t=this.selected;this.editingTask=t;this.formError='';this.draft={moduleId:t.moduleId,title:t.title,description:t.description,expectedOutput:t.expectedOutput,startAt:this.localInput(t.startAt),deadlineAt:this.localInput(t.currentDeadlineAt),difficulty:t.difficulty};this.createOpen=true;this.refreshView();
   }
   async openReport() {
     if(this.reportLoading)return;

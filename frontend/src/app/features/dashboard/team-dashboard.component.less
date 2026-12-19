@@ -17,3 +17,9 @@
 .badge.gray{background:#f1f5f9;border-color:#e2e8f0;color:#64748b}
 .badge.violet{background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9}
 @media(max-width:700px){.task-row>*:nth-child(5){grid-row:2/5}}
+.week6-health{gap:24px}.health-ring{width:94px;height:94px;border:7px solid #22c55e;border-radius:50%;display:grid;place-content:center;text-align:center;flex-shrink:0}.health-ring.SLIGHT_DELAY{border-color:#f59e0b}.health-ring.CRITICAL{border-color:#ef4444}.health-ring span,.health-count small,.week6-health small{font-size:12px;color:#595959}.health-ring strong{font-size:23px;line-height:1.1}.week6-health h2{font-size:22px;margin:3px 0}.health-count{margin-left:auto}.health-count strong{display:block;font-size:30px;line-height:1.2}.week6-member{min-height:125px}.week6-member:disabled{opacity:1;cursor:default}.week6-member .risk-label{grid-column:2}.week6-member .remaining{grid-column:2;font-size:12px;color:#595959}.week6-member .remaining b{font-size:28px;color:#262626;margin-right:5px}.week6-member.red .risk-label{color:#b91c1c}.week6-member.yellow .risk-label{color:#b45309}.week6-member.green .risk-label{color:#15803d}@media(max-width:700px){.week6-health{display:grid;grid-template-columns:auto 1fr;gap:12px}.health-count{margin-left:0}.week6-health .health-count strong{font-size:24px}.week6-member{min-height:115px}}
+@media(max-width:700px){.member-grid.week6-grid{grid-template-columns:1fr}}
+@media(min-width:701px){.week6-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.evidence-preview{display:block;width:100%;max-width:100%;max-height:55vh;object-fit:contain;margin:12px auto;border-radius:4px}
+
+.demo-modal-close{float:right;border:0;background:transparent;color:#595959;font-size:24px;line-height:1;cursor:pointer}.demo-modal-close:focus-visible{outline:2px solid #108ee9;outline-offset:2px}

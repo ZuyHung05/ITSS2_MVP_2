@@ -1,5 +1,15 @@
 <div class="auth-page" *ngIf="path==='/login'||path==='/register'">
   <div class="auth-card"><div class="brand">H <span>HANARE</span></div><h1>{{path==='/login'?'Đăng nhập':'Tạo tài khoản'}}</h1><p>Không gian làm việc của nhóm bạn</p>
+    <section *ngIf="path==='/login' && accounts.length" class="demo-accounts" aria-label="Chọn người trình diễn">
+      <h2>Vào bản mẫu</h2>
+      <div *ngFor="let account of accounts" class="demo-account">
+        <span><strong>{{account.displayName}}</strong> · {{account.role==='LEAD'?'Trưởng nhóm':'Thành viên'}}</span>
+        <button nz-button type="button" [disabled]="demoBusy" (click)="quickLogin(account.accountKey)">Vào nhanh</button>
+      </div>
+      <p class="error" *ngIf="demoError">{{demoError}}</p><p class="success" *ngIf="demoSuccess">{{demoSuccess}}</p>
+      <details *ngIf="!canReset"><summary>Cấp quyền đặt lại</summary><label>Mã trình diễn<input type="password" [(ngModel)]="demoCode" name="demoCode" autocomplete="off"></label><button nz-button type="button" [disabled]="demoBusy || !demoCode" (click)="authorizeReset()">Xác nhận</button></details>
+      <button *ngIf="canReset" nz-button type="button" [disabled]="demoBusy" (click)="resetDemo()">Đặt lại bản mẫu</button>
+    </section>
     <form (ngSubmit)="authSubmit(path==='/register')">
       <label *ngIf="path==='/register'">Tên hiển thị<input name="displayName" [(ngModel)]="displayName" required></label>
       <label>Email<input name="email" type="email" [(ngModel)]="email" required></label>

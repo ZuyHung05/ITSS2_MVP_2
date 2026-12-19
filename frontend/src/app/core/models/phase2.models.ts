@@ -6,6 +6,7 @@ export interface ModuleDto {
 }
 
 export interface TaskSummaryDto {
+  hasSupportPost?: boolean;
   id:string;title:string;difficulty:'EASY'|'MEDIUM'|'HARD';
   planStatus:PlanStatus;workStatus:WorkStatus;currentDeadlineAt:string;
   assigneeUserId:string;originalAssigneeUserId:string;hasHelp:boolean;version:number;
@@ -21,7 +22,7 @@ export interface TaskDetailDto extends TaskSummaryDto {
 
 export interface SubmissionDto {
   id:string;checkpointId:string;submittedBy:string;resultText:string;
-  evidenceUrl:string;submittedAt:string;deadlineAtSubmission:string;planSnapshot:string;
+  evidenceUrl:string; evidenceImageUrl?:string|null;submittedAt:string;deadlineAtSubmission:string;planSnapshot:string;
 }
 
 export interface CheckpointDto {
@@ -30,18 +31,20 @@ export interface CheckpointDto {
 
 export interface DashboardTaskDto extends TaskSummaryDto {
   assigneeName:string;overdue:boolean;hasHelp:boolean;hasSupportPost:boolean;
-  submittedLate?:boolean;submissionCheckpointStatus?:string;
+  submittedLate?:boolean;submissionCheckpointStatus?:string;canReview?:boolean;
 }
 
 export interface MemberCardDto {
   id:string;name:string;risk:'neutral'|'green'|'yellow'|'red';
   overdueCount:number;fixCount:number;helpCount:number;missingReport:boolean;taskCount:number;doneCount:number;
+  thisWeekRemaining?:number;missedCheckpoints?:number;pendingReviewCount?:number;
 }
 
 export interface DashboardDto {
   checkpoint:CheckpointDto|null;progress:{done:number;total:number;percent:number|null};
   overdueCount:number;helpCount:number;pendingReviewCount:number;missingReportCount:number;
   memberCards:MemberCardDto[];priorityTasks:DashboardTaskDto[];
+  week?:number;totalWeeks?:number;teamHealth?:'ON_TRACK'|'SLIGHT_DELAY'|'CRITICAL';runId?:string;
 }
 
 export interface PlanRevisionDto {

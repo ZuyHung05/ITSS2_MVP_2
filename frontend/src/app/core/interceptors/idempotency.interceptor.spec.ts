@@ -5,6 +5,20 @@ import { describe, expect, it } from 'vitest';
 import { idempotencyInterceptor } from './idempotency.interceptor';
 
 describe('Phase 2 idempotency interceptor',()=>{
+  it('adds keys to new task and support writes without changing quick login',async()=>{
+    for(const path of ['/api/tasks/123/submit','/api/support-requests/123/claim']) {
+      let key='';
+      await firstValueFrom(idempotencyInterceptor(new HttpRequest('POST',path,{}),request=>{
+        key=request.headers.get('Idempotency-Key')||'';return of(new HttpResponse({status:200}));
+      }));
+      expect(key).toBeTruthy();
+    }
+    let loginKey:string|null='unexpected';
+    await firstValueFrom(idempotencyInterceptor(new HttpRequest('POST','/api/demo/login',{}),request=>{
+      loginKey=request.headers.get('Idempotency-Key');return of(new HttpResponse({status:200}));
+    }));
+    expect(loginKey).toBeNull();
+  });
   it('reuses a key after failure and renews it after success',async()=>{
     const url=`http://127.0.0.1:8080/api/workspaces/${crypto.randomUUID()}/modules`;
     const request=new HttpRequest('POST',url,{title:'Test module'});
