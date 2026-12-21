@@ -114,8 +114,13 @@ export class TeamDashboardComponent implements OnChanges, OnDestroy {
       if(this.memberId)query.set('memberId',this.memberId);
       if(checkpointId)query.set('checkpointId',checkpointId);
       this.data=await firstValueFrom(this.dashboardApi.get<DashboardDto>(this.api('/dashboard'+(query.size?'?'+query:'')),this.options()));
-      const linkedTask=params.get('taskId');
-      if(linkedTask&&!this.detailOpen){
+      const url=new URL(location.href);
+      const linkedTask=url.searchParams.get('taskId');
+      if(linkedTask&&!this.detailOpen&&!this.reviewOpen){
+        url.searchParams.delete('taskId');
+        history.replaceState(history.state,'',url);
+        const pending=this.tasks.find(t=>t.id===linkedTask&&t.canReview);
+        if(this.lead&&pending)return this.openReview(pending);
         const detail=await firstValueFrom(this.dashboardApi.get<TaskDetailDto>(this.api('/tasks/'+linkedTask),this.options()));
         this.detailTask=detail;this.detailSubmissions=this.lead?
           await this.phase2Api.listAll<SubmissionDto>(this.api('/tasks/'+linkedTask+'/submissions'),this.options().headers):[];
@@ -124,17 +129,18 @@ export class TeamDashboardComponent implements OnChanges, OnDestroy {
     }catch(e){this.error=this.message(e)}
     this.refreshView();
   }
+  trackId(_:number, item:{id:string}){return item.id}
   get tasks():DashboardTaskDto[]{return Array.isArray(this.data?.priorityTasks)?this.data.priorityTasks:[]}
   get pagedTasks(){return this.tasks.slice(this.priorityPage*10,(this.priorityPage+1)*10)}
   get pageCount(){return Math.max(1,Math.ceil(this.tasks.length/10))}
   get cards(){return Array.isArray(this.data?.memberCards)?this.data.memberCards:[]}
   get weekProgress() {
     const {week, totalWeeks} = this.data ?? {};
-    return week != null && totalWeeks != null ? `${week}/${totalWeeks}` : '';
+    if (!week) return '';
+    return totalWeeks ? `${week}/${totalWeeks}` : String(week);
   }
   get checkpointLabel() {
     if (!this.data) return '';
-    if (this.week6) return this.weekProgress ? 'Tuần ' + this.weekProgress : '';
     const c = this.data.checkpoint;
     return c ? `Chốt ${new Date(c.closesAt).toLocaleString('vi-VN',{timeZone:c.timezoneId})} · ${c.status==='OPEN'?'Đang mở':'Đã chốt'}${c.recoveredLate?' · Lịch sử chưa đầy đủ':''}` : 'Chưa đặt lịch Checkpoint';
   }

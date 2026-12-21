@@ -6,7 +6,7 @@ import { idempotencyInterceptor } from './app/core/interceptors/idempotency.inte
 import { provideNzIcons } from 'ng-zorro-antd/icon';
 import {
   AppstoreOutline, CheckSquareOutline, SolutionOutline, TrophyOutline, TeamOutline,
-  BellOutline, LeftOutline, DownOutline, MenuOutline, LogoutOutline,
+  BellOutline, CheckOutline, LeftOutline, DownOutline, MenuOutline, LogoutOutline,
   EyeOutline, ClockCircleOutline, ExportOutline, CalendarOutline
 } from '@ant-design/icons-angular/icons';
 
@@ -16,7 +16,7 @@ bootstrapApplication(AppComponent, {
     provideHttpClient(withInterceptors([idempotencyInterceptor])),
     provideNzIcons([
       AppstoreOutline, CheckSquareOutline, SolutionOutline, TrophyOutline, TeamOutline,
-      BellOutline, LeftOutline, DownOutline, MenuOutline, LogoutOutline,
+      BellOutline, CheckOutline, LeftOutline, DownOutline, MenuOutline, LogoutOutline,
       EyeOutline, ClockCircleOutline, ExportOutline, CalendarOutline
     ])
   ]

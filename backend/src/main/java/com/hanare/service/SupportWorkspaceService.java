@@ -141,6 +141,7 @@ public class SupportWorkspaceService {
             if(!target.equals(p.get("deadlineAt"))) db.update(SupportWorkspaceServiceSql.Q40,UUID.randomUUID(),task,p.get("deadlineAt"),target,user,handoff);
             db.update(SupportWorkspaceServiceSql.Q42,postId,round(p));db.update(SupportWorkspaceServiceSql.Q43,postId);
             event(postId,user,"HANDOFF",round(p));
+            notifyUser(workspace,(UUID)p.get("assigneeId"),"SUPPORT_HANDOFF","support-handoff:"+handoff,postId,task);
             var result=new LinkedHashMap<String,Object>();result.put("status","CLAIMED");result.put("taskId",task);
             result.put("currentAssigneeId",user);result.put("handoffId",handoff);result.put("award",null);return result;
         });

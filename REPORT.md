@@ -190,8 +190,16 @@ Chi tiết triển khai, kiểm thử, ảnh thật và các gate G1/G2/G3 tại
 ## Giao diện theo kích thước màn hình
 
 - Tên hiển thị, biểu tượng trên trình duyệt và các màn hình frontend dùng TeamPace. Các khóa phiên đăng nhập và tên dự án trong cấu hình build được giữ nguyên để tương thích với bản đang chạy.
-- Thanh điều hướng mặc định chiếm 26,5% chiều rộng màn hình trên máy tính, trong khoảng 328–424 px. Chữ menu tăng từ 22 đến 28 px tùy độ rộng thực tế. Dưới 1024 px, menu mở theo nhu cầu và chừa chỗ bên cạnh để chạm đóng.
-- Trên máy tính, kéo cạnh phải hoặc dùng phím mũi tên trái và phải để điều chỉnh. Chiều rộng từ 300 đến 520 px và tối đa 38% màn hình. Trình duyệt lưu tùy chọn trên máy. Nhấp đúp hoặc nhấn Enter để trở về mặc định.
-- Trên máy tính, chữ chính 20–22 px, chú thích 18–19 px và nhãn trạng thái 16 px. Trên điện thoại, chữ chính 18 px. Các bảng tự sắp lại cột khi chiều rộng còn lại sau thanh điều hướng không đủ.
-- Nền xám sáng được phủ các lớp màu xanh da trời và tím nhạt. Các bảng, thẻ và biểu mẫu dùng nền trắng để giữ độ tương phản. Biểu mẫu đăng nhập được căn giữa, rộng tối đa 600 px khi hiển thị một cột. Ô nhập và nút đăng nhập cao 50–56 px tùy màn hình. Mục “Vào bản mẫu” của nhóm chỉ hiện khi backend trả về tài khoản trình diễn. Đã gỡ chế độ dùng thử cục bộ và dữ liệu giả khỏi ứng dụng.
+- Thanh điều hướng mặc định chiếm 19% chiều rộng màn hình trên máy tính, trong khoảng 244–288 px. Chữ menu từ 16 đến 18 px tùy độ rộng thực tế. Dưới 1024 px, menu mở theo nhu cầu và chừa chỗ bên cạnh để chạm đóng.
+- Trên máy tính, kéo cạnh phải hoặc dùng phím mũi tên trái và phải để điều chỉnh. Chiều rộng từ 232 đến 384 px và tối đa 31% màn hình. Trình duyệt giữ độ rộng đã lưu trong giới hạn mới. Nhấp đúp hoặc nhấn Enter để trở về mặc định.
+- Chữ chính 16–17 px, chú thích 14–15 px và nhãn trạng thái 13 px. Thanh trên máy tính cao 62–68 px. Các bảng tự sắp lại cột khi chiều rộng còn lại sau thanh điều hướng không đủ.
+- Nền xám sáng được phủ các lớp màu xanh da trời và tím nhạt. Các bảng, thẻ và biểu mẫu dùng nền trắng để giữ độ tương phản. Biểu mẫu đăng nhập được căn giữa, rộng tối đa 540 px khi hiển thị một cột. Ô nhập và nút đăng nhập cao 46–52 px tùy màn hình. Mục “Vào bản mẫu” của nhóm chỉ hiện khi backend trả về tài khoản trình diễn. Đã gỡ chế độ dùng thử cục bộ và dữ liệu giả khỏi ứng dụng.
+- Tổng quan Tuần 6 chỉ hiện nhãn tuần khi API trả đủ hai số. Năm thành viên nằm cùng hàng khi vùng nội dung rộng từ 830 px. Dưới 600 px, mỗi người hiện trên một hàng có số việc còn lại bên phải.
 - Trên Dashboard, số công việc và báo cáo còn thiếu nằm ở đầu danh sách ưu tiên. Màn hình laptop thấp có khoảng cách dọc gọn hơn. Trên điện thoại, mỗi hàng công việc chia thành nhiều dòng và biểu mẫu tạo việc xếp một cột.
+
+## Dữ liệu môn học và kịch bản thuyết trình trên Supabase
+
+- `backend/src/main/resources/db/teampace_courses/R__teampace_courses.sql` nằm ngoài đường dẫn Flyway mặc định. Trong SQL Editor, điền email TeamPace đã đăng ký vào bản sao của file. Mỗi tài khoản chính có bốn nhóm riêng, hai vai trò trưởng nhóm và hai vai trò thành viên. Khóa nhóm phụ thuộc tài khoản chính và môn nên lần chạy sau giữ nguyên dữ liệu. Có thể chọn thêm một tài khoản đã đăng ký để trải nghiệm vai còn lại. Các nhân vật bổ sung không có mật khẩu.
+- Bốn thành viên thực hiện công việc chia đều quỹ gốc 100% của từng môn. Mỗi nhóm có một lần bàn giao đã duyệt, một bài mở và một kết quả chờ duyệt. Chỉ ghi điểm hỗ trợ sau khi duyệt. Các kỳ báo cáo dùng múi giờ Việt Nam.
+- `scripts/supabase_teampace_thuyet_trinh.sql` gọi hàm của V23 cho nhóm Tuần 6 và yêu cầu bật cờ rõ ràng trước khi thay thế phiên đã có. Hạn nộp của Lan là cuối ngày chạy file, lịch báo cáo vẫn theo chu kỳ bảy ngày. Giữ nguyên tên việc để khớp luồng giao diện, bổ sung nội dung và đầu ra. Quy trình nhờ giúp, nhận việc và duyệt diễn ra trên ứng dụng. Hướng dẫn kết nối ảnh và Slack nằm trong `docs/DEMO_TUAN_6.md`.
+- Đã chạy hai file bằng JDBC trên PostgreSQL 16.15 cục bộ với Flyway đến V26, kiểm tra nạp lại, cấu hình hai tài khoản, bảo vệ phiên demo và giữ 48 việc môn học khi đặt lại. Chưa ghi dữ liệu lên Supabase.

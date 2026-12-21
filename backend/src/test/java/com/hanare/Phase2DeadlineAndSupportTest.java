@@ -13,6 +13,7 @@ import com.hanare.exception.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class Phase2DeadlineAndSupportTest {
     @Test @Transactional void pendingDeadlineLeavesEffectiveValueUntilLeadApproval(){
         long version=db.queryForObject("SELECT version FROM task WHERE id=?",Long.class,TASK);
         var before=db.queryForObject("SELECT current_deadline_at FROM task WHERE id=?",java.sql.Timestamp.class,TASK);
-        var proposed=OffsetDateTime.now().plusDays(6);
+        var proposed=OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS).plusDays(6);
         var r=plans.proposeDeadline(W,TASK,new TaskPlanDeadlineProposalInput(version,proposed),as(MEMBER));
         assertEquals(409,assertThrows(ResponseStatusException.class,()->plans.proposeDeadline(W,TASK,
             new TaskPlanDeadlineProposalInput(version,proposed.plusDays(1)),as(MEMBER))).getStatusCode().value());
@@ -63,7 +64,7 @@ class Phase2DeadlineAndSupportTest {
     @Test @Transactional void followUpUsesClosedCheckpointAndPreservesDeadlineHistory(){
         long version=db.queryForObject("SELECT version FROM task WHERE id=?",Long.class,TASK);
         var oldDeadline=db.queryForObject("SELECT current_deadline_at FROM task WHERE id=?",java.sql.Timestamp.class,TASK);
-        var next=OffsetDateTime.now().plusDays(2);
+        var next=OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS).plusDays(2);
         var result=deadlines.followUp(W,TASK,new TaskDeadlineFollowUpInput(version,next,"Confirmed unfinished task"),as(TL));
         assertEquals(TASK,result.get("taskId"));
         assertEquals(next.toInstant(),db.queryForObject("SELECT current_deadline_at FROM task WHERE id=?",java.sql.Timestamp.class,TASK).toInstant());

@@ -28,14 +28,14 @@ test('Nam nhờ giúp và Minh đăng việc trễ', async ({context,request},in
  await expect(card).toContainText('+10%');await card.click();
  await expect(lan.getByText('Cộng sau khi duyệt')).toBeVisible();
  await lan.getByRole('button',{name:'Nhận hỗ trợ'}).click();
- await expect(lan.getByText('Chờ duyệt — chưa tính điểm')).toBeVisible();
+ await expect(lan.getByText('Chưa tính điểm. Hãy nộp kết quả để trưởng nhóm duyệt.')).toBeVisible();
  await expect(lan.locator('.task-row').filter({hasText:'Hoàn thiện trang báo cáo'})).toHaveCount(1);
  await nam.reload();await expect(nam.locator('.task-row').filter({hasText:'Hoàn thiện trang báo cáo'})).toHaveCount(0);await lan.keyboard.press('Escape');
  if(info.project.name==='mobile')await lan.getByRole('button',{name:'Mở menu'}).click();
  await lan.locator('nav').getByText('Đóng góp của tôi',{exact:true}).click();
  await expect(lan.locator('.week6-contribution-cards')).toContainText('10%');
  await expect(lan.locator('.week6-contribution-cards')).toContainText('+20%');
- await expect(lan.locator('.week6-history').filter({hasText:'Hoàn thiện trang báo cáo'})).toContainText('Chờ duyệt — chưa tính điểm');
+ await expect(lan.locator('.week6-history').filter({hasText:'Hoàn thiện trang báo cáo'})).toContainText('10% chưa cộng');
  if(info.project.name==='mobile')await nam.getByRole('button',{name:'Mở menu'}).click();
  await nam.locator('nav').getByText('Đóng góp của tôi',{exact:true}).click();
  await expect(nam.locator('.week6-contribution-cards')).toContainText('10%');

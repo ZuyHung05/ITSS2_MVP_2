@@ -7,3 +7,5 @@ frontend/public/api-config.js
 **/target/
 **/.DS_Store
 frontend/playwright/.auth/
+
+frontend/.angular/

@@ -30,11 +30,28 @@ Trước khi áp dụng, sao lưu database, xác nhận checksum V14 của đíc
 - `POST /api/tasks/{taskId}/submit` nhận `expectedVersion`, `evidenceImageUrl` và `resultText` tùy chọn. API xác thực ảnh thuộc việc và người nộp; chỉ URL ảnh mẫu được cấu hình chính xác hoặc ảnh đã tải qua API được chấp nhận. Luồng nộp liên kết cũ vẫn dùng được.
 - `POST /api/tasks/{taskId}/review` nhận `submissionId`, `expectedVersion`, `decision` (`APPROVED` hoặc `FIX_REQUIRED`), `comment` và `nextDeadlineAt` tùy chọn; khi trả sửa phải có nhận xét và hạn hợp lệ. Chỉ trưởng nhóm được duyệt, và kỳ mở chỉ được duyệt ngay ở nhóm mẫu.
 
-## Webhook bài hỗ trợ
-
-- Cấu hình `SLACK_WEBHOOK_<UUID_NHÓM_VIẾT_HOA_KHÔNG_GẠCH>` và `APP_BASE_URL` ở backend. Với nhóm mẫu, tên biến là `SLACK_WEBHOOK_26000000000040008000000000000001`. Để trống webhook sẽ ghi trạng thái bỏ qua và không làm hỏng API.
-- Bài mở hợp lệ phát một tin sau khi giao dịch thành công; nhật ký không chứa webhook, tin không chứa lý do riêng. Chỉ thử qua máy chủ giả cho tới khi người dùng yêu cầu gửi thật.
 - Khi giao dịch tải ảnh bị hoàn tác, backend cố xóa đối tượng Storage đã tạo; khi đặt lại, bản ghi ảnh cũ bị xóa cùng việc và đường đọc cũ không còn hiệu lực. Đối tượng riêng tư còn sót sau lỗi mạng hoặc đặt lại cần được dọn theo lượt trong Storage; chưa có tác vụ tự động dọn đối tượng này.
+
+## Diễn tập bằng thông báo trong TeamPace
+
+Dùng ba tab riêng cho Lan, Minh và Nam. Nếu muốn bắt đầu lại, người có quyền chọn **Đặt lại bản mẫu** một lần trước khi vào nhanh. Thao tác này xóa lượt diễn tập hiện tại của nhóm mẫu và làm hết hiệu lực các phiên mẫu cũ. Không đặt lại giữa các cảnh. Bản mẫu không cần Slack.
+
+1. **Lan** mở Tổng quan. Chỉ tuần 6/10, năm người, tiến độ 60% (6/10 việc), tình trạng Hơi chậm, Hải màu đỏ bỏ lỡ 2 kỳ và Lan còn 1 việc. Hai việc trễ của Hải thuộc các kỳ trước.
+2. **Lan** vào Việc của tôi, mở **Hoàn thiện màn hình báo cáo**, chọn ảnh PNG/JPEG rồi bấm **Nộp kết quả**. Khi chờ duyệt, số việc còn lại vẫn là 1.
+3. **Minh** mở chuông thông báo và chọn kết quả mang đúng tên việc, hoặc bấm **Duyệt kết quả** trên Tổng quan. Kiểm tra ảnh và bấm **Duyệt đạt**. Quay lại Tổng quan của Lan để chỉ 0 việc còn lại, tiến độ nhóm 70%.
+4. **Nam** mở **Hoàn thiện trang báo cáo**, chọn **Cần giúp đỡ** rồi **Xác nhận**. Mở **Khu hỗ trợ** để giới thiệu bài vừa đăng. **Minh** chọn thẻ Hải trên Tổng quan, bấm **Đưa lên khu hỗ trợ** ở việc **Cập nhật tài liệu hướng dẫn** và xác nhận **Đăng hỗ trợ**.
+5. **Lan** mở chuông **Thông báo** rồi chọn **Hoàn thiện trang báo cáo** của Nam. Xem nội dung, đầu ra, hạn và +10% rồi bấm **Nhận hỗ trợ**. Nếu chuông chưa cập nhật, giữ tab đang mở trong khoảng 5 giây. Lý do cá nhân không xuất hiện trong thông báo.
+6. **Lan** mở **Đóng góp của tôi**, chỉ một dòng đã cộng điểm và dòng việc vừa nhận có **10% chưa cộng**. Điểm đã xác nhận vẫn là 20%. Có thể dừng tại đây theo kịch bản hoặc nộp thêm ảnh cho việc của Nam và để Minh duyệt. Khi đó điểm của Lan là 30%, điểm đã có của Nam vẫn là 10%.
+
+### Lời thoại đoạn 5
+
+**日本語**
+
+自分の仕事を終えたランさんに、チームペースのアプリ内で通知が届きました。ベルのアイコンを押して、ナムさんのタスクを開きます。仕事内容と締め切りが確認できます。ポイントは10％です。ランさんは「この量なら、期限までにできそうだ」と考えて、「支援する」を押します。では、この10％は、いつつくのでしょうか。
+
+**Tiếng Việt**
+
+Lan vừa xong việc thì nhận được thông báo ngay trong TeamPace. Lan bấm chuông để mở việc của Nam, xem nội dung, thời hạn và mức điểm 10%. Thấy khối lượng phù hợp với lịch của mình, Lan chọn “Nhận hỗ trợ”. Vậy khi nào Lan được cộng 10%?
 
 ## Nạp và đối soát trên Supabase
 
@@ -49,7 +66,7 @@ Các thao tác đặt lại chỉ hướng đến UUID nhóm mẫu trong migrati
 
 - Trên Render, dùng `backend/Dockerfile`, cấu hình `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_MIGRATION_USERNAME`, `DB_MIGRATION_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS` và `APP_BASE_URL` bằng biến môi trường của dịch vụ. `CORS_ALLOWED_ORIGINS` chứa origin HTTPS chính xác của frontend; `APP_BASE_URL` là origin đó, không có đường dẫn. Thiết lập `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` cho bucket riêng tư. Không bật profile phát triển.
 - Trên Vercel, đặt `API_BASE_URL` là origin HTTPS của backend, không kèm `/api`; dùng cấu hình `frontend/vercel.json`. Kiểm tra `GET /api/health` và tải ảnh có quyền trước khi trình diễn. Không để địa chỉ ví dụ `backend.example.com`.
-- Trước buổi chạy, bật `DEMO_ENABLED`, đặt `DEMO_SESSION_CODE` mới đủ dài và cấp quyền đặt lại trên màn chọn người. Sau buổi chạy tắt chế độ mẫu; việc tắt không xóa dữ liệu. Thiết lập webhook nhóm khi được phép theo mục trên, không ghi giá trị bí mật vào báo cáo.
+- Trước buổi chạy, bật `DEMO_ENABLED`, đặt `DEMO_SESSION_CODE` mới đủ dài và cấp quyền đặt lại trên màn chọn người. Sau buổi chạy tắt chế độ mẫu; việc tắt không xóa dữ liệu. Không cần cấu hình webhook để nhận thông báo trong TeamPace.
 - Trước khi phát hành, lưu mã phiên bản dịch vụ và frontend đang hoạt động cùng cấu hình biến môi trường ở hệ thống quản lý bí mật. Khi cần phục hồi, triển khai lại hai phiên bản đã lưu, kiểm tra health, đăng nhập và quyền ảnh; không tự ý đảo migration hoặc xóa dữ liệu. Nếu lỗi liên quan cấu trúc, dùng bản sao lưu PostgreSQL theo quy trình của dự án.
 - Chưa có bằng chứng xác nhận đúng các dịch vụ triển khai hay chạy nghiệm thu trên đích. Chỉ đánh dấu đạt sau khi đối soát phiên bản Flyway, chạy SQL seed hai lần, thử các vai và kiểm tra đầy đủ bảng D02 trên địa chỉ HTTPS thực tế. Theo yêu cầu hiện tại, không gửi Slack thật.
 

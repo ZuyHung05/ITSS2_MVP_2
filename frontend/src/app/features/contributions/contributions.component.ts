@@ -19,7 +19,7 @@ export class ContributionsComponent implements OnChanges, OnDestroy {
   get week6(){return this.workspaceId==='26000000-0000-4000-8000-000000000001'}
   private groupHistory(items:any[]){const result=new Map<string,any>();for(const item of items){const previous=result.get(item.taskId);if(!previous||item.kind==='AWARDED')result.set(item.taskId,item)}return [...result.values()]}
   get demoHistory(){return this.groupHistory(this.history).slice(this.historyPage*this.size,(this.historyPage+1)*this.size)}
-  demoLabel(item:any){return item.kind==='TRANSFERRED'?'Chuyển đi':item.kind==='AWARDED'?'Đã xong':'Chờ duyệt — chưa tính điểm'}
+  demoLabel(item:any){return item.kind==='TRANSFERRED'?'Chuyển đi':item.kind==='AWARDED'?'Đã cộng điểm':item.workStatus==='SUBMITTED'?'Đang chờ duyệt':item.kind==='RECEIVED'?'Đã nhận làm giúp':'Chưa hoàn thành'}
   @HostListener('window:focus') onFocus(){if(this.week6&&this.workspaceId)this.load()}
   @HostListener('document:visibilitychange') onVisibility(){if(this.week6&&this.workspaceId&&!document.hidden)this.load()}
   private readonly refreshTimer=window.setInterval(()=>{if(this.week6&&this.workspaceId&&!document.hidden&&!this.loading)this.load()},2000);

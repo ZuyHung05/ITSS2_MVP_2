@@ -114,10 +114,12 @@ public class DashboardQueryService {
         result.put("checkpoint",checkpoint);result.put("progress",progress);
         result.put("overdueCount",overdue);result.put("helpCount",help);result.put("pendingReviewCount",pending);result.put("missingReportCount",missingReports);
         result.put("memberCards",lead||demo?members:List.of());result.put("priorityTasks",priority);
+        if (checkpoint != null) {
+            result.put("week",dashboards.weekNumber(workspaceId,(Instant)checkpoint.get("closesAt")));
+        }
         if(demo) {
             var state=dashboards.demoState(workspaceId).orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT,"Dữ liệu mẫu chưa sẵn sàng"));
             long red=members.stream().filter(m->"red".equals(m.get("risk"))).count();
-            result.put("week",checkpoint==null?0:dashboards.weekNumber(workspaceId,(Instant)checkpoint.get("closesAt")));
             result.put("totalWeeks",state.getTotalWeeks());result.put("runId",state.getRunId());
             result.put("teamHealth",red>=2?"CRITICAL":red>0||overdue>0?"SLIGHT_DELAY":"ON_TRACK");
         }

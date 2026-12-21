@@ -26,7 +26,7 @@ export class SupportWorkspaceComponent implements OnChanges {
   publicDescription=''; targetDeadline=''; reason=''; private lastFocused:HTMLElement|null=null;
   private mutationRetry:{fingerprint:string;key:string}|null=null;
   get week6(){return this.workspaceId==='26000000-0000-4000-8000-000000000001'}
-  statusLabel(status:string):string{return ({OPEN:'Đang tìm người',ASSIGNED:'Đã có người nhận',COMPLETED:'Hoàn thành',CANCELLED:'Đã hủy'} as Record<string,string>)[status]||status}
+  statusLabel(status:string):string{return ({OPEN:this.week6?'Đang cần hỗ trợ':'Đang tìm người',ASSIGNED:'Đã có người nhận',COMPLETED:'Hoàn thành',CANCELLED:'Đã hủy'} as Record<string,string>)[status]||status}
   offerLabel(status:string):string{return ({PENDING:'Chờ TL chọn',SELECTED:'Đã chọn',NOT_SELECTED:'Không được chọn',WITHDRAWN:'Đã rút',STALE:'Phạm vi đã đổi'} as Record<string,string>)[status]||status}
   difficultyLabel(difficulty?:string):string{return difficulty?(({EASY:'Dễ',MEDIUM:this.week6?'Vừa':'Trung bình',HARD:'Khó'} as Record<string,string>)[difficulty]||difficulty):''}
   constructor(private supportApi:SupportApiService,private cd:ChangeDetectorRef){}

@@ -11,10 +11,10 @@
   <div *ngIf="error" class="p3-error" role="alert">{{error}} <button nz-button (click)="load()">Thử lại</button></div>
   <div class="week6-contribution-cards" *ngIf="summary">
     <div class="p3-panel"><small>Điểm đã xác nhận</small><strong>{{summary.confirmedPoints}}%</strong></div>
-    <div class="p3-panel"><small>Điểm chờ duyệt</small><strong>{{summary.pendingPoints>0?'+':''}}{{summary.pendingPoints}}%</strong></div>
+    <div class="p3-panel"><small>Điểm chưa xác nhận</small><strong>{{summary.pendingPoints>0?'+':''}}{{summary.pendingPoints}}%</strong></div>
   </div>
   <div class="p3-panel"><h2>Lịch sử đóng góp</h2>
-    <div class="week6-history" *ngFor="let item of demoHistory"><strong>{{item.title}}</strong><span>{{demoLabel(item)}}</span><span *ngIf="item.kind==='AWARDED'">+{{item.pointsPercent}}%</span></div>
+    <div class="week6-history" *ngFor="let item of demoHistory"><strong>{{item.title}}</strong><span>{{demoLabel(item)}}</span><span *ngIf="item.kind!=='TRANSFERRED'" [class.pending-points]="item.kind!=='AWARDED'">{{item.kind==='AWARDED'?'+':''}}{{item.pointsPercent}}%{{item.kind==='AWARDED'?'':' chưa cộng'}}</span></div>
     <div class="p3-empty" *ngIf="!history.length&&!loading">Chưa có lịch sử đóng góp.</div>
     <div class="p3-foot" *ngIf="historyTotal>size"><button (click)="previousHistory()" [disabled]="historyPage===0">Trước</button><span>{{historyPage+1}}</span><button (click)="nextHistory()" [disabled]="(historyPage+1)*size>=historyTotal">Sau</button></div>
   </div>

@@ -9,8 +9,6 @@ import com.hanare.service.TaskSubmissionService;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -25,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest @ActiveProfiles("test")
 class SlackBusinessEventTest {
-    private static final UUID WORKSPACE=UUID.fromString("40000000-0000-4000-8000-000000000001");
+    private static final UUID WORKSPACE=UUID.randomUUID();
     private static final UUID TL=UUID.fromString("10000000-0000-4000-8000-000000000001");
     private static final UUID MEMBER=UUID.fromString("10000000-0000-4000-8000-000000000002");
     @Autowired JdbcTemplate db;
@@ -35,7 +33,7 @@ class SlackBusinessEventTest {
     @Autowired SlackBusinessEvents events;
     @Autowired TransactionTemplate transactions;
     @Test void sendsSubmittedAndReviewFeedbackAfterCommit() throws Exception {
-        db.execute(Files.readString(Path.of("../.scratch/supabase_demo_slack_alert.sql")));
+        SlackTestWorkspace.seed(db,WORKSPACE);
         db.update("DELETE FROM notification_logs WHERE workspace_id=?",WORKSPACE);
         db.update("UPDATE workspace SET slack_enabled=true,slack_channel_id='C12345678' WHERE id=?",WORKSPACE);
         db.update("UPDATE workspace_member SET slack_user_id='U12345678' WHERE workspace_id=? AND user_id=?",WORKSPACE,MEMBER);
