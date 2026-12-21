@@ -203,3 +203,7 @@ Chi tiết triển khai, kiểm thử, ảnh thật và các gate G1/G2/G3 tại
 - Bốn thành viên thực hiện công việc chia đều quỹ gốc 100% của từng môn. Mỗi nhóm có một lần bàn giao đã duyệt, một bài mở và một kết quả chờ duyệt. Chỉ ghi điểm hỗ trợ sau khi duyệt. Các kỳ báo cáo dùng múi giờ Việt Nam.
 - `scripts/supabase_teampace_thuyet_trinh.sql` gọi hàm của V23 cho nhóm Tuần 6 và yêu cầu bật cờ rõ ràng trước khi thay thế phiên đã có. Hạn nộp của Lan là cuối ngày chạy file, lịch báo cáo vẫn theo chu kỳ bảy ngày. Giữ nguyên tên việc để khớp luồng giao diện, bổ sung nội dung và đầu ra. Quy trình nhờ giúp, nhận việc và duyệt diễn ra trên ứng dụng. Hướng dẫn kết nối ảnh và Slack nằm trong `docs/DEMO_TUAN_6.md`.
 - Đã chạy hai file bằng JDBC trên PostgreSQL 16.15 cục bộ với Flyway đến V26, kiểm tra nạp lại, cấu hình hai tài khoản, bảo vệ phiên demo và giữ 48 việc môn học khi đặt lại. Chưa ghi dữ liệu lên Supabase.
+
+## Chạy localhost sau khi clone
+
+- Quyết định: profile `dev` dùng PostgreSQL cục bộ theo Docker Compose; môi trường mặc định phải cung cấp `DB_URL` và `DB_USERNAME` rõ ràng để không vô tình kết nối Supabase. `npm start` tự ghi cấu hình API, mặc định là backend local. Hướng dẫn README nêu cách bật và seed Demo cục bộ, không gửi Slack.

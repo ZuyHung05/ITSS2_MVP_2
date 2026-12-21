@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
+    "prestart": "node scripts/write-api-config.mjs",
     "start": "ng serve --host 127.0.0.1",
     "prebuild": "node scripts/write-api-config.mjs",
     "build": "ng build",
