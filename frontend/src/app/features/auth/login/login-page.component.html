@@ -1,5 +1,18 @@
-<div class="auth-page" *ngIf="path==='/login'||path==='/register'">
-  <div class="auth-card"><div class="brand">H <span>HANARE</span></div><h1>{{path==='/login'?'Đăng nhập':'Tạo tài khoản'}}</h1><p>Không gian làm việc của nhóm bạn</p>
+<div class="auth-page">
+  <div class="auth-card login-card" [class.with-demo-accounts]="accounts.length > 0">
+    <section class="sign-in">
+      <div class="brand"><img src="/teampace.svg" width="48" height="48" alt=""> TeamPace</div>
+      <h1>Đăng nhập</h1>
+      <p>Không gian làm việc của nhóm bạn</p>
+      <form (ngSubmit)="authSubmit(false)">
+        <label>Email<input name="email" type="email" autocomplete="username" [(ngModel)]="email" required></label>
+        <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" [(ngModel)]="password" minlength="8" required></label>
+        <div class="error" *ngIf="error" role="alert">{{error}}</div>
+        <div class="success" *ngIf="success">{{success}}</div>
+        <button nz-button nzType="primary" [disabled]="busy" type="submit">Đăng nhập</button>
+      </form>
+      <a href="/register" (click)="$event.preventDefault();go('/register')">Chưa có tài khoản? Đăng ký</a>
+    </section>
     <section *ngIf="path==='/login' && accounts.length" class="demo-accounts" aria-label="Chọn người trình diễn">
       <h2>Vào bản mẫu</h2>
       <div *ngFor="let account of accounts" class="demo-account">
@@ -10,12 +23,5 @@
       <details *ngIf="!canReset"><summary>Cấp quyền đặt lại</summary><label>Mã trình diễn<input type="password" [(ngModel)]="demoCode" name="demoCode" autocomplete="off"></label><button nz-button type="button" [disabled]="demoBusy || !demoCode" (click)="authorizeReset()">Xác nhận</button></details>
       <button *ngIf="canReset" nz-button type="button" [disabled]="demoBusy" (click)="resetDemo()">Đặt lại bản mẫu</button>
     </section>
-    <form (ngSubmit)="authSubmit(path==='/register')">
-      <label *ngIf="path==='/register'">Tên hiển thị<input name="displayName" [(ngModel)]="displayName" required></label>
-      <label>Email<input name="email" type="email" [(ngModel)]="email" required></label>
-      <label>Mật khẩu<input name="password" type="password" [(ngModel)]="password" minlength="8" required></label>
-      <div class="error" *ngIf="error">{{error}}</div><div class="success" *ngIf="success">{{success}}</div>
-      <button nz-button nzType="primary" [disabled]="busy" type="submit">{{path==='/login'?'Đăng nhập':'Đăng ký'}}</button>
-    </form><a (click)="go(path==='/login'?'/register':'/login')">{{path==='/login'?'Chưa có tài khoản? Đăng ký':'Đã có tài khoản? Đăng nhập'}}</a>
   </div>
 </div>

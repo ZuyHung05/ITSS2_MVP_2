@@ -48,7 +48,13 @@ async function shot(page:any,name:string,project:string){
 test('lead dashboard shows real progress, risk and review',async({page},info)=>{
   await login(page,'tl@hanare.local');
   await expect(page.locator('.kpi')).toContainText('1/7 task DONE');
-  await expect(page.locator('.task-row').filter({hasText:'Overdue and needs help'})).toContainText('Cần hỗ trợ');
+  const overdue=page.locator('.task-row').filter({hasText:'Overdue and needs help'});
+  await expect(overdue).toContainText('Cần hỗ trợ');
+  await expect(page.locator('.ant-drawer-open')).toHaveCount(0);
+  await overdue.click();
+  await expect(page.locator('.ant-drawer-open')).toContainText('Overdue and needs help');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.ant-drawer-open')).toHaveCount(0);
   await shot(page,'team-dashboard-tl',info.project.name);
   await page.getByRole('button',{name:'Lịch Checkpoint'}).click();
   await expect(page.locator('.ant-modal')).toContainText('Đặt lịch chốt tuần');
