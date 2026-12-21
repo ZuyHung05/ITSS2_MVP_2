@@ -128,7 +128,16 @@ export class TeamDashboardComponent implements OnChanges, OnDestroy {
   get pagedTasks(){return this.tasks.slice(this.priorityPage*10,(this.priorityPage+1)*10)}
   get pageCount(){return Math.max(1,Math.ceil(this.tasks.length/10))}
   get cards(){return Array.isArray(this.data?.memberCards)?this.data.memberCards:[]}
-  get checkpointLabel(){const c=this.data?.checkpoint;return c?`Chốt ${new Date(c.closesAt).toLocaleString('vi-VN',{timeZone:c.timezoneId})} · ${c.status==='OPEN'?'Đang mở':'Đã chốt'}${c.recoveredLate?' · Lịch sử chưa đầy đủ':''}`:'Chưa đặt lịch Checkpoint'}
+  get weekProgress() {
+    const {week, totalWeeks} = this.data ?? {};
+    return week != null && totalWeeks != null ? `${week}/${totalWeeks}` : '';
+  }
+  get checkpointLabel() {
+    if (!this.data) return '';
+    if (this.week6) return this.weekProgress ? 'Tuần ' + this.weekProgress : '';
+    const c = this.data.checkpoint;
+    return c ? `Chốt ${new Date(c.closesAt).toLocaleString('vi-VN',{timeZone:c.timezoneId})} · ${c.status==='OPEN'?'Đang mở':'Đã chốt'}${c.recoveredLate?' · Lịch sử chưa đầy đủ':''}` : 'Chưa đặt lịch Checkpoint';
+  }
   label(t:DashboardTaskDto){return this.week6&&t.workStatus==='DONE'?'Đã xong':this.week6&&t.workStatus==='SUBMITTED'?'Chờ duyệt':workStatusLabel(t.workStatus)}
   statusLabel(t:DashboardTaskDto){return t.overdue?'Quá hạn':t.workStatus==='FIX_REQUIRED'?'Cần sửa':this.label(t)}
   statusClass(t:DashboardTaskDto){return t.overdue?'rose':t.workStatus==='DONE'?'green':['FIX_REQUIRED','UPDATE_REQUIRED'].includes(t.workStatus)?'amber':t.workStatus==='SUBMITTED'?'blue':'gray'}

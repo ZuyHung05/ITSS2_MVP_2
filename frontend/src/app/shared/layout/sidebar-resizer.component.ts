@@ -44,19 +44,19 @@ const storageKey = 'teampace.sidebarWidth';
       border-radius: 6px;
     }
     :host::before { width: 2px; height: 100%; }
-    :host::after { width: 6px; height: 54px; background: #9db7cf; }
+    :host::after { width: 4px; height: 40px; background: #9db7cf; }
     :host:is(:hover, :focus-visible, .dragging)::before { background: #91d5ff; }
     :host:is(:hover, :focus-visible, .dragging)::after { background: #108ee9; }
     @media (max-width: 1023px) { :host { display: none; } }
   `]
 })
 export class SidebarResizerComponent {
-  readonly minimum = 300;
+  readonly minimum = 232;
   private readonly viewport = signal(window.innerWidth);
   private readonly preferred = signal(Number(localStorage.getItem(storageKey)) || null);
-  readonly maximum = computed(() => Math.max(this.minimum, Math.min(520, Math.floor(this.viewport() * .38))));
+  readonly maximum = computed(() => Math.max(this.minimum, Math.min(384, Math.floor(this.viewport() * .31))));
   readonly width = computed(() => {
-    const initial = Math.min(424, Math.max(328, Math.round(this.viewport() * .265)));
+    const initial = Math.min(288, Math.max(244, Math.round(this.viewport() * .19)));
     return this.clamp(this.preferred() ?? initial);
   });
   drag: { id: number; startX: number; width: number } | null = null;

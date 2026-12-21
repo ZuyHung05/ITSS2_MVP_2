@@ -3,18 +3,19 @@
 
 @font-family: Inter, "Segoe UI", system-ui, sans-serif;
 @border-radius-base: 5px;
-@font-size-base: 18px;
-@font-size-sm: 16px;
-@btn-font-size-sm: 17px;
-@btn-height-base: 46px;
-@btn-height-sm: 40px;
+@font-size-base: 16px;
+@font-size-sm: 14px;
+@btn-font-size-sm: 14px;
+@btn-height-base: 40px;
+@btn-height-sm: 34px;
 
 :root {
-  --page-gutter: clamp(16px, 2.15vw, 48px);
-  --page-title: clamp(2rem, calc(1.375rem + 1vw), 2.625rem);
-  --body-size: clamp(1.25rem, calc(1rem + .3vw), 1.375rem);
-  --label-size: clamp(1.125rem, calc(.875rem + .3vw), 1.1875rem);
-  --badge-size: 1rem;
+  --page-gutter: clamp(16px, 1.85vw, 32px);
+  --page-title: clamp(1.625rem, calc(1.25rem + .55vw), 1.875rem);
+  --body-size: clamp(1rem, calc(.875rem + .16vw), 1.0625rem);
+  --label-size: clamp(.875rem, calc(.75rem + .16vw), .9375rem);
+  --badge-size: .8125rem;
+  --section-title: 1.1875rem;
   --muted: #465973;
   --panel-shadow: 0 3px 12px rgba(36, 74, 131, .045);
   --canvas: radial-gradient(ellipse at 0 0, #dcefff, transparent 58%),
@@ -47,20 +48,16 @@ button:not(:disabled) { cursor: pointer; }
 }
 .shell main .content :is(.section, .task-panel, .panel, .p3-panel, .slack-card) h2 {
   color: #203550;
-  font-size: 1.5rem;
+  font-size: var(--section-title);
   font-weight: 600;
 }
-.ant-drawer-title, .ant-modal-title { font-size: 1.375rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ant-drawer-title, .ant-modal-title { font-size: var(--section-title); line-height: 1.4; overflow-wrap: anywhere; }
 .ant-drawer-body { overflow-wrap: anywhere; }
 .ant-btn { max-width: 100%; white-space: normal; line-height: 1.35; height: auto; min-height: @btn-height-base; }
 .ant-btn-sm { min-height: @btn-height-sm; }
 .ant-drawer-content-wrapper { max-width: 100vw; }
-@media (max-width: 1023px) {
-  :root { --body-size: 1.125rem; --label-size: 1.0625rem; }
-}
 @media (max-width: 700px) {
-  :root { --page-gutter: 16px; --label-size: 1rem; --badge-size: .9375rem; --page-title: 1.875rem; }
-  .ant-btn { font-size: 1.0625rem; }
+  :root { --page-title: 1.5rem; --section-title: 1.125rem; }
   .ant-btn:not(.ant-btn-sm) { min-height: 44px; }
 }
 
