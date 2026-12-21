@@ -2,12 +2,11 @@ import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzModalModule } from 'ng-zorro-antd/modal';
 import { AppPageView } from '../../../shared/layout/app-page-view';
 import { AuthApiService } from '../../../core/api/auth-api.service';
 import { SessionService } from '../../../core/auth/session.service';
 
-@Component({selector:'app-login-page',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule],templateUrl:'./login-page.component.html',styleUrl:'../../../shared/layout/app.component.less'})
+@Component({selector:'app-login-page',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule],templateUrl:'./login-page.component.html',styleUrl:'../../../shared/layout/auth.less'})
 export class LoginPageComponent extends AppPageView implements OnInit {
  @Input({required:true}) override vm:any = null;
  accounts:any[]=[];canReset=false;demoBusy=false;demoError='';demoSuccess='';demoCode='';private resetKey='';

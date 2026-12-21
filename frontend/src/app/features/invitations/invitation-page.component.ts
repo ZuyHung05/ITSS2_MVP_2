@@ -5,5 +5,5 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { AppPageView } from '../../shared/layout/app-page-view';
 
-@Component({selector:'app-invitation-page',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule],templateUrl:'./invitation-page.component.html',styleUrl:'../../shared/layout/app.component.less'})
+@Component({selector:'app-invitation-page',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule],templateUrl:'./invitation-page.component.html',styleUrl:'../../shared/layout/auth.less'})
 export class InvitationPageComponent extends AppPageView { @Input({required:true}) override vm:any = null; }

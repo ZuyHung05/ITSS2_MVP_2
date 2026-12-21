@@ -1,6 +1,8 @@
+import { SidebarResizerComponent } from './sidebar-resizer.component';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { inviteMatchesAccount, localReturnUrl } from '../utils/phase1.util';
@@ -21,7 +23,7 @@ import { InvitationPageComponent } from '../../features/invitations/invitation-p
 import { WorkspaceListComponent } from '../../features/workspaces/workspace-list.component';
 import { MembersComponent } from '../../features/members/members.component';
 
-@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,NzButtonModule,NzModalModule,MyTasksComponent,TeamDashboardComponent,SupportWorkspaceComponent,ContributionsComponent,LoginPageComponent,RegisterPageComponent,InvitationPageComponent,WorkspaceListComponent,MembersComponent],templateUrl:'./app.component.html',styleUrl:'./app.component.less'})
+@Component({selector:'app-root',standalone:true,imports:[CommonModule,SidebarResizerComponent,NzIconModule,FormsModule,NzButtonModule,NzModalModule,MyTasksComponent,TeamDashboardComponent,SupportWorkspaceComponent,ContributionsComponent,LoginPageComponent,RegisterPageComponent,InvitationPageComponent,WorkspaceListComponent,MembersComponent],templateUrl:'./app.component.html',styleUrl:'./app.component.less'})
 export class AppComponent implements OnInit {
   vmSnapshot:any=this;
   path=location.pathname; loading=false; menuOpen=false; modal=false; busy=false; error=''; success=''; email=''; password=''; displayName=''; workspaceName=''; inviteEmail=''; inviteLink=''; inviteGone=false; token=new URLSearchParams(location.search).get('token')||'';

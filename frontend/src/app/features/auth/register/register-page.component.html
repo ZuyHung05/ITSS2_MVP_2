@@ -1,5 +1,5 @@
 <div class="auth-page" *ngIf="path==='/login'||path==='/register'">
-  <div class="auth-card"><div class="brand">H <span>HANARE</span></div><h1>{{path==='/login'?'Đăng nhập':'Tạo tài khoản'}}</h1><p>Không gian làm việc của nhóm bạn</p>
+  <div class="auth-card"><div class="brand"><img src="/teampace.svg" width="48" height="48" alt=""> TeamPace</div><h1>{{path==='/login'?'Đăng nhập':'Tạo tài khoản'}}</h1><p>Không gian làm việc của nhóm bạn</p>
     <form (ngSubmit)="authSubmit(path==='/register')">
       <label *ngIf="path==='/register'">Tên hiển thị<input name="displayName" [(ngModel)]="displayName" required></label>
       <label>Email<input name="email" type="email" [(ngModel)]="email" required></label>

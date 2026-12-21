@@ -1,29 +1,94 @@
 @import '../node_modules/ng-zorro-antd/ng-zorro-antd.less';
 @primary-color: #108ee9;
 
-:root { font-family: Inter, system-ui, -apple-system, sans-serif; color: #0f172a; background: #f8fafc; font-variant-numeric: tabular-nums; }
+@font-family: Inter, "Segoe UI", system-ui, sans-serif;
+@border-radius-base: 5px;
+@font-size-base: 18px;
+@font-size-sm: 16px;
+@btn-font-size-sm: 17px;
+@btn-height-base: 46px;
+@btn-height-sm: 40px;
+
+:root {
+  --page-gutter: clamp(16px, 2.15vw, 48px);
+  --page-title: clamp(2rem, calc(1.375rem + 1vw), 2.625rem);
+  --body-size: clamp(1.25rem, calc(1rem + .3vw), 1.375rem);
+  --label-size: clamp(1.125rem, calc(.875rem + .3vw), 1.1875rem);
+  --badge-size: 1rem;
+  --muted: #465973;
+  --panel-shadow: 0 3px 12px rgba(36, 74, 131, .045);
+  --canvas: radial-gradient(ellipse at 0 0, #dcefff, transparent 58%),
+            radial-gradient(ellipse at 100% 4%, #e5e7ff, transparent 60%),
+            radial-gradient(ellipse at 85% 100%, #e0f4fa, transparent 55%), #f5f7fa;
+  font-variant-numeric: tabular-nums;
+}
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; overflow-x: hidden; }
-button, input { font: inherit; }
+body { margin: 0; min-width: 320px; background: #f5f7fa; font-size: var(--body-size); }
+button, input, select, textarea { font: inherit; }
+button:not(:disabled) { cursor: pointer; }
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #0b75c4;
+  outline-offset: 2px;
+}
+.shell main .content :is(.page-heading, .page-head, .dash-head, .p3-heading) h1 {
+  font-size: var(--page-title);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  color: #172e4d;
+}
+.shell main .content :is(.page-heading, .page-head, .dash-head, .p3-heading) p {
+  color: var(--muted);
+  font-size: var(--label-size);
+  margin: 5px 0 0;
+}
+.shell main .content :is(.section, .task-panel, .task-table, .kpi, .panel, .p3-panel, .workspace-card, .filters, .slack-card, .week6-support-card) {
+  box-shadow: var(--panel-shadow);
+}
+.shell main .content :is(.section, .task-panel, .panel, .p3-panel, .slack-card) h2 {
+  color: #203550;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.ant-drawer-title, .ant-modal-title { font-size: 1.375rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ant-drawer-body { overflow-wrap: anywhere; }
+.ant-btn { max-width: 100%; white-space: normal; line-height: 1.35; height: auto; min-height: @btn-height-base; }
+.ant-btn-sm { min-height: @btn-height-sm; }
+.ant-drawer-content-wrapper { max-width: 100vw; }
+@media (max-width: 1023px) {
+  :root { --body-size: 1.125rem; --label-size: 1.0625rem; }
+}
+@media (max-width: 700px) {
+  :root { --page-gutter: 16px; --label-size: 1rem; --badge-size: .9375rem; --page-title: 1.875rem; }
+  .ant-btn { font-size: 1.0625rem; }
+  .ant-btn:not(.ant-btn-sm) { min-height: 44px; }
+}
 
 /* NG-ZORRO renders the modal under body, outside app-root style encapsulation. */
 .ant-modal-mask { background: rgba(15, 23, 42, .38) !important; }
-.ant-modal-wrap .ant-modal { width: min(640px, calc(100vw - 32px)) !important; max-width: calc(100vw - 32px); }
+.ant-modal-wrap { display: flex; align-items: center; justify-content: center; }
+.ant-modal-wrap .ant-modal {
+  width: min(680px, calc(100vw - 32px)) !important;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  top: auto;
+  margin: 0 auto;
+  padding-bottom: 0;
+}
 .ant-modal-wrap .ant-modal-content { border-radius: 6px; border: 1px solid #e8e8e8; overflow: hidden; box-shadow: 0 20px 48px rgba(15, 23, 42, .22); }
-.ant-modal-wrap .ant-modal-header { border-bottom: 1px solid #e8e8e8; padding: 18px 24px; }
+.ant-modal-wrap .ant-modal-header { border-bottom: 1px solid #e8e8e8; padding: 18px 52px 18px 24px; }
 .ant-modal-wrap .ant-modal-body { padding: 20px 24px 24px; }
-.ant-modal-wrap .ant-modal-body label { display: block; margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #262626; }
-.ant-modal-wrap .ant-modal-body input { display: block; width: 100%; height: 40px; margin-top: 8px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 12px; }
+.ant-modal-wrap .ant-modal-body label { display: block; margin: 0 0 8px; font-size: var(--label-size); font-weight: 600; color: #262626; }
+.ant-modal-wrap .ant-modal-body input { display: block; width: 100%; min-width: 0; height: 44px; margin-top: 8px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 12px; }
 .ant-modal-wrap .ant-modal-body input:focus { outline: 2px solid #91d5ff; border-color: #108ee9; }
 .ant-modal-wrap .p3-refresh-form textarea { display: block; width: 100%; box-sizing: border-box; min-height: 100px; margin-top: 8px; padding: 8px 10px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff; color: #262626; resize: vertical; }
 .ant-modal-wrap .p3-refresh-form textarea:focus { outline: 2px solid #91d5ff; border-color: #108ee9; }
 .ant-modal-wrap .ant-modal-body .required { color: #be123c; }
-.ant-modal-wrap .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
-.ant-modal-wrap { display: flex; align-items: center; justify-content: center; }
-.ant-modal-wrap .ant-modal { top: auto; margin: 0 auto; padding-bottom: 0; }
-/* Shared CDK modal surface; all Phase 2 dialogs use the same opaque layer. */
-.cdk-overlay-backdrop.ant-modal-mask,.ant-modal-mask{background-color:rgba(15,23,42,.55)!important}
-.ant-modal-wrap{position:fixed;inset:0;overflow-y:auto}
-.ant-modal-wrap .ant-modal-content{background:#fff!important;opacity:1}
-.ant-modal-wrap .ant-modal-body{background:#fff}
-@media(max-width:700px){.ant-modal-wrap{padding:16px 0}.ant-modal-wrap .ant-modal{max-height:calc(100vh - 32px);overflow-y:auto}}
+.ant-modal-wrap .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+@media (max-width: 700px) {
+  .ant-modal-wrap .ant-modal-header { padding: 16px 40px 16px 16px; }
+  .ant-modal-wrap .ant-modal-body { padding: 16px; }
+  .ant-modal-wrap .ant-modal-body .task-form label { margin: 0; }
+}

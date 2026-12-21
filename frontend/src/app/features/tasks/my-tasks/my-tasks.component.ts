@@ -30,7 +30,7 @@ export class MyTasksComponent implements OnChanges {
   @Input() lead = false;
   tasks: TaskSummaryDto[] = []; modules: ModuleDto[] = []; selected: TaskDetailDto|null = null; submissions: SubmissionDto[] = [];
   planHistory:PlanRevisionDto[]=[];deadlineHistory:DeadlineEventDto[]=[];
-  drawerOpen = false; createOpen = false; busy = false; error = ''; formError = '';
+  drawerOpen = false; createOpen = false; busy = false; loadingTasks = true; error = ''; formError = '';
   reportOpen = false; reportBusy = false; reportLoading = false; reportError = ''; checkpoint: CheckpointDto|null = null; report: CheckpointReportDto|null = null;
   private mutationKeys=new Map<string,{body:string;key:string}>();
   search = ''; status = ''; difficulty = '';
@@ -56,29 +56,41 @@ export class MyTasksComponent implements OnChanges {
   private keyFor(operation:string,body:unknown){const fingerprint=JSON.stringify(body);const old=this.mutationKeys.get(operation);
     if(old?.body===fingerprint)return old.key;const key=crypto.randomUUID();this.mutationKeys.set(operation,{body:fingerprint,key});return key}
   private loadedWorkspace='';
+  private loadVersion=0;
   async ngOnChanges() {
     if(this.workspaceId===this.loadedWorkspace)return;
     this.loadedWorkspace=this.workspaceId;
     this.mutationKeys.clear();this.drawerOpen=false;this.selected=null;this.reportOpen=false;this.report=null;
+    this.tasks=[];this.modules=[];this.checkpoint=null;this.taskPage=0;
     if(this.workspaceId)await this.load();
   }
   async load() {
+    const version=++this.loadVersion;
+    const workspaceId=this.workspaceId;
+    const url=(path:string)=>this.tasksApi.url(workspaceId,path);
+    this.loadingTasks = true; this.error = ''; this.refreshView();
     try {
-      this.error = '';
-      const page = await firstValueFrom(this.tasksApi.get<{items:TaskSummaryDto[];total:number}>(this.api('/tasks?assignee=me&page=0&size=100'), this.options()));
-      this.tasks = [...page.items];
-      for(let n=1;this.tasks.length<page.total;n++){
-        const next=await firstValueFrom(this.tasksApi.get<{items:TaskSummaryDto[];total:number}>(this.api(`/tasks?assignee=me&page=${n}&size=100`),this.options()));
-        if(!next.items.length)break;this.tasks.push(...next.items);
+      const page = await firstValueFrom(this.tasksApi.get<{items:TaskSummaryDto[];total:number}>(url('/tasks?assignee=me&page=0&size=100'), this.options()));
+      const tasks=[...page.items];
+      for(let n=1;tasks.length<page.total;n++){
+        const next=await firstValueFrom(this.tasksApi.get<{items:TaskSummaryDto[];total:number}>(url(`/tasks?assignee=me&page=${n}&size=100`),this.options()));
+        if(!next.items.length)break;tasks.push(...next.items);
       }
+      const modules = await this.phase2Api.listAll<ModuleDto>(url('/modules'),this.options().headers);
+      let checkpoint:CheckpointDto|null=null;
+      try { checkpoint = await firstValueFrom(this.tasksApi.get<CheckpointDto>(url('/checkpoints/current'), this.options())); }
+      catch { /* A workspace may not have a checkpoint yet. */ }
+      if(version!==this.loadVersion || workspaceId!==this.workspaceId)return;
+      this.tasks=tasks;this.modules=modules;this.checkpoint=checkpoint;
       this.taskPage=0;
-      this.modules = await this.phase2Api.listAll<ModuleDto>(this.api('/modules'),this.options().headers);
-      try { this.checkpoint = await firstValueFrom(this.tasksApi.get<CheckpointDto>(this.api('/checkpoints/current'), this.options())); }
-      catch { this.checkpoint = null; }
-    } catch (e) { this.error = this.message(e); }
+    } catch (e) {
+      if(version!==this.loadVersion || workspaceId!==this.workspaceId)return;
+      this.error = this.message(e);
+    }
+    finally { if(version===this.loadVersion && workspaceId===this.workspaceId)this.loadingTasks = false; }
     this.refreshView();
     const linkedTask=new URLSearchParams(location.search).get('taskId');
-    if(linkedTask&&this.tasks.some(task=>task.id===linkedTask)&&!this.drawerOpen)
+    if(!this.error&&linkedTask&&this.tasks.some(task=>task.id===linkedTask)&&!this.drawerOpen)
       setTimeout(()=>{if(!this.drawerOpen)this.open({id:linkedTask});},100);
   }
   get visibleTasks() {
@@ -86,6 +98,8 @@ export class MyTasksComponent implements OnChanges {
       && (!this.status || t.workStatus === this.status) && (!this.difficulty || t.difficulty === this.difficulty))
       .sort((a,b) => this.priority(a)-this.priority(b) || new Date(a.currentDeadlineAt).getTime()-new Date(b.currentDeadlineAt).getTime() || a.id.localeCompare(b.id));
   }
+  get hasFilters(){return !!(this.search || this.status || this.difficulty)}
+  clearFilters(){this.search='';this.status='';this.difficulty='';this.taskPage=0}
   private priority(t:TaskSummaryDto){if(this.overdue(t))return 0;if(['FIX_REQUIRED','UPDATE_REQUIRED'].includes(t.workStatus))return 1;if(t.hasHelp)return 2;if(t.workStatus==='SUBMITTED')return 3;if(t.workStatus==='DONE')return 5;return 4}
   overdue(t:TaskSummaryDto){return t.planStatus==='APPROVED'&&!['SUBMITTED','DONE'].includes(t.workStatus)&&new Date(t.currentDeadlineAt).getTime()<Date.now()}
   handoffTask(t:TaskSummaryDto){return t.assigneeUserId!==t.originalAssigneeUserId}
@@ -122,7 +136,7 @@ export class MyTasksComponent implements OnChanges {
       this.helps = !this.week6&&!this.lead ? await this.phase2Api.listAll<HelpRequestDto>(this.api(`/tasks/${t.id}/help-requests`),this.options().headers) : [];
       if(this.week6&&this.submissions[0]?.evidenceImageUrl){const image=this.submissions[0].evidenceImageUrl;if(this.imagePreview.startsWith('blob:'))URL.revokeObjectURL(this.imagePreview);this.imagePreview=image.startsWith('/api/evidence-images/')?URL.createObjectURL(await firstValueFrom(this.tasksApi.image(image))):image;this.imageFile=null;this.imageUrl=''}
       this.resultText = ''; this.evidenceUrl = ''; this.drawerOpen = true; this.refreshView();
-    } catch (e) { this.error = this.message(e); }
+    } catch (e) { this.error = this.message(e); this.refreshView(); }
   }
   close() { if(this.imagePreview.startsWith('blob:'))URL.revokeObjectURL(this.imagePreview);this.imagePreview='';this.imageFile=null;this.imageUrl='';this.drawerOpen = false; this.selected = null; this.submissions = [];this.planHistory=[];this.deadlineHistory=[]; this.helps=[];this.helpOpen=false;this.deadlineOpen=false;this.mutationKeys.clear(); }
   async proposeDeadline() {
@@ -188,9 +202,9 @@ export class MyTasksComponent implements OnChanges {
         : await firstValueFrom(this.tasksApi.post<TaskDetailDto>(this.api('/tasks'), body, this.options()));
       await firstValueFrom(this.tasksApi.post(this.api(`/tasks/${task.id}/plan-submit`), {}, this.options()));
       this.createOpen = false;this.editingTask=null;await this.load();this.close();
-    } catch (e) { this.formError = this.message(e); } finally { this.busy = false; }
+    } catch (e) { this.formError = this.message(e); } finally { this.busy = false; this.refreshView(); }
   }
-  newTask(){this.editingTask=null;this.draft={moduleId:'',title:'',description:'',expectedOutput:'',startAt:'',deadlineAt:'',difficulty:'MEDIUM'};this.formError='';this.createOpen=true}
+  newTask(){this.editingTask=null;this.draft={moduleId:'',title:'',description:'',expectedOutput:'',startAt:'',deadlineAt:'',difficulty:'MEDIUM'};this.formError='';this.createOpen=true;this.refreshView()}
   editDraft(){if(!this.selected||this.lead||!['DRAFT','REVISION_REQUIRED'].includes(this.selected.planStatus))return;
     const t=this.selected;this.editingTask=t;this.formError='';this.draft={moduleId:t.moduleId,title:t.title,description:t.description,expectedOutput:t.expectedOutput,startAt:this.localInput(t.startAt),deadlineAt:this.localInput(t.currentDeadlineAt),difficulty:t.difficulty};this.createOpen=true;this.refreshView();
   }

@@ -181,3 +181,17 @@ Chi tiết triển khai, kiểm thử, ảnh thật và các gate G1/G2/G3 tại
 - Quyền đọc chi tiết và lịch sử hạn của nhóm mẫu chỉ dành cho trưởng nhóm hoặc người đang phụ trách; danh sách và chi tiết bài hỗ trợ công khai tiếp tục dùng API khu hỗ trợ. Nhóm thường giữ hành vi cũ.
 
 - API nộp ảnh mới yêu cầu `evidenceImageUrl` để không bỏ qua kiểm tra nguồn; API nộp liên kết cũ vẫn hoạt động cho các luồng cũ.
+
+
+## Bắt đầu cải thiện UI và dữ liệu minh họa
+
+Đợt đầu ưu tiên khung điều hướng và trang chọn workspace. Dữ liệu minh họa được đặt trong Flyway location tùy chọn `db/demo`, tạo một workspace riêng cho tài khoản được chỉ định; 20 task chia đều 100% ngân sách, giao cho tài khoản thành viên riêng và có lịch sử nộp/nghiệm thu mẫu tương ứng. Kế hoạch, cách bật và các hạng mục tiếp theo nằm trong `docs/KE_HOACH_UI_DU_LIEU.md`.
+
+## Giao diện theo kích thước màn hình
+
+- Tên hiển thị, biểu tượng trên trình duyệt và các màn hình frontend dùng TeamPace. Các khóa phiên đăng nhập và tên dự án trong cấu hình build được giữ nguyên để tương thích với bản đang chạy.
+- Thanh điều hướng mặc định chiếm 26,5% chiều rộng màn hình trên máy tính, trong khoảng 328–424 px. Chữ menu tăng từ 22 đến 28 px tùy độ rộng thực tế. Dưới 1024 px, menu mở theo nhu cầu và chừa chỗ bên cạnh để chạm đóng.
+- Trên máy tính, kéo cạnh phải hoặc dùng phím mũi tên trái và phải để điều chỉnh. Chiều rộng từ 300 đến 520 px và tối đa 38% màn hình. Trình duyệt lưu tùy chọn trên máy. Nhấp đúp hoặc nhấn Enter để trở về mặc định.
+- Trên máy tính, chữ chính 20–22 px, chú thích 18–19 px và nhãn trạng thái 16 px. Trên điện thoại, chữ chính 18 px. Các bảng tự sắp lại cột khi chiều rộng còn lại sau thanh điều hướng không đủ.
+- Nền xám sáng được phủ các lớp màu xanh da trời và tím nhạt. Các bảng, thẻ và biểu mẫu dùng nền trắng để giữ độ tương phản. Biểu mẫu đăng nhập được căn giữa, rộng tối đa 600 px khi hiển thị một cột. Ô nhập và nút đăng nhập cao 50–56 px tùy màn hình. Mục “Vào bản mẫu” của nhóm chỉ hiện khi backend trả về tài khoản trình diễn. Đã gỡ chế độ dùng thử cục bộ và dữ liệu giả khỏi ứng dụng.
+- Trên Dashboard, số công việc và báo cáo còn thiếu nằm ở đầu danh sách ưu tiên. Màn hình laptop thấp có khoảng cách dọc gọn hơn. Trên điện thoại, mỗi hàng công việc chia thành nhiều dòng và biểu mẫu tạo việc xếp một cột.

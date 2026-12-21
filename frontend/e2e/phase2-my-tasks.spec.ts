@@ -106,9 +106,13 @@ test('empty and API error states remain readable',async({page},info)=>{
   await page.getByRole('textbox',{name:'Tìm nhanh tên task'}).fill('khong-co-task-nay');
   await expect(page.getByText('Chưa có task phù hợp.')).toBeVisible();
   await shot(page,'my-tasks-empty',info.project.name);
+  await page.locator('.empty-row').getByRole('button',{name:'Xóa bộ lọc'}).click();
+  await expect(page.getByRole('textbox',{name:'Tìm nhanh tên task'})).toHaveValue('');
+  await expect(page.locator('.task-row')).not.toHaveCount(0);
   await page.route(/\/api\/workspaces\/[^/]+\/tasks(?:\?.*)?$/,route=>route.fulfill({status:503,contentType:'application/json',body:'{"detail":"Dịch vụ tạm thời không khả dụng"}'}));
   await page.reload();
   await expect(page.locator('.api-error')).toBeVisible();
+  await expect(page.getByText('Chưa có task phù hợp.')).toHaveCount(0);
   await shot(page,'my-tasks-error',info.project.name);
 });
 
