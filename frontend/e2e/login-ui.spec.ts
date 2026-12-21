@@ -76,8 +76,12 @@ test('the sidebar and workspace screens remain usable after signing in', async (
     const divider = page.getByRole('separator', { name: 'Độ rộng thanh điều hướng' });
     const width = () => sidebar.evaluate(el => el.getBoundingClientRect().width);
     const initial = await width();
-    expect(initial).toBeGreaterThanOrEqual(360);
-    expect(await sidebar.locator('nav a').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(24);
+    expect(initial).toBeGreaterThanOrEqual(244);
+    expect(initial).toBeLessThanOrEqual(288);
+    const menuFont = await sidebar.locator('nav a').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    expect(menuFont).toBeGreaterThanOrEqual(16);
+    expect(menuFont).toBeLessThanOrEqual(18);
+    await expect(sidebar.getByRole('button', {name: 'Đăng xuất'})).toBeInViewport({ratio: 1});
     await page.mouse.move(initial, 350);
     await page.mouse.down();
     await page.mouse.move(initial + 80, 350, { steps: 6 });
@@ -109,4 +113,49 @@ test('the sidebar and workspace screens remain usable after signing in', async (
   if(mobile)await page.getByRole('button',{name:'Mở menu'}).click();
   await page.getByRole('button',{name:'Đăng xuất'}).click();
   await expect(page.getByRole('heading', {name: 'Đăng nhập'})).toBeVisible();
+});
+
+test('week 6 waits for the API and fits the team on a laptop screen', async ({page}, info) => {
+  const mobile = info.project.name === 'mobile';
+  if (!mobile) await page.setViewportSize({width: 1366, height: 720});
+  const workspace = {id: '26000000-0000-4000-8000-000000000001', name: 'Nhóm mẫu Tuần 6', role: 'MEMBER'};
+  const user = {id: 'lan', displayName: 'Lan', email: 'lan@week6.demo.invalid', role: workspace.role};
+  const accounts = [{accountKey: 'lan', displayName: 'Lan', role: user.role}];
+  const memberCards = ['Minh', 'Lan', 'Hoàng', 'Nam', 'Hải'].map((name, i) => ({
+    id: String(i), name, risk: i === 4 ? 'red' : i % 2 ? 'yellow' : 'green',
+    thisWeekRemaining: i % 2, missedCheckpoints: i === 4 ? 2 : 0, overdueCount: i === 4 ? 2 : 0
+  }));
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  const responses: Record<string, unknown> = {
+    '/demo/accounts': {accounts},
+    '/demo/login': {workspaceId: workspace.id, accessToken: 'demo-ui-test', runId: 'test'},
+    '/auth/me': user, '/workspaces': [workspace], '/notifications': [],
+    '/dashboard': {memberCards, week: 6, totalWeeks: 10, teamHealth: 'SLIGHT_DELAY',
+      overdueCount: 2, pendingReviewCount: 0, priorityTasks: []}
+  };
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname.slice(4).replace('/workspaces/' + workspace.id, '');
+    if (path === '/dashboard') await waiting;
+    if (!(path in responses)) return route.fulfill({status: 404});
+    return route.fulfill({json: responses[path]});
+  });
+  await page.goto('/login');
+  await page.getByRole('button', {name: 'Vào nhanh'}).click();
+  try {
+    await expect(page.locator('.dashboard-loading')).toBeVisible();
+    await expect(page.locator('.dash-head h1')).toHaveText('Tổng quan');
+  } finally {
+    release();
+  }
+  await expect(page.locator('.checkpoint')).toHaveText('Tuần 6/10');
+  const team = page.locator('.week6-member');
+  await expect(team).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (!mobile) {
+    const rows = await team.evaluateAll(cards => new Set(cards.map(c => c.getBoundingClientRect().top)).size);
+    expect(rows).toBe(1);
+    await expect(page.getByRole('button', {name: 'Đăng xuất'})).toBeInViewport({ratio: 1});
+    await expect(page.locator('.task-heading')).toBeInViewport({ratio: 1});
+  }
 });

@@ -27,7 +27,7 @@
 .auth-page::before { right: 75%; bottom: 64%; }
 .auth-page::after { left: 70%; top: 66%; }
 .auth-card {
-  --space: clamp(32px, 3.3vw, 60px);
+  --space: clamp(28px, 3vw, 48px);
   width: min(100%, 540px);
   padding: var(--space);
   background: white;
@@ -39,9 +39,9 @@
   color: #203550;
   overflow: hidden;
 }
-.login-card { width: min(100%, 600px); }
+.login-card { width: min(100%, 540px); }
 .auth-card.with-demo-accounts {
-  width: min(100%, 1200px);
+  width: min(100%, 1040px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 0;
@@ -65,8 +65,8 @@
 }
 h1, h2 { color: #172e4d; font-weight: 700; letter-spacing: -.025em; line-height: 1.3; margin: 0 0 8px; }
 h1 { font-size: clamp(30px, 2.5vw, 38px); }
-.sign-in h1 { font-size: clamp(32px, 2.8vw, 42px); }
-h2 { font-size: clamp(23px, 1.8vw, 30px); text-wrap: balance; }
+.sign-in h1 { font-size: clamp(28px, 2.4vw, 34px); }
+h2 { font-size: clamp(22px, 1.8vw, 26px); text-wrap: balance; }
 p { color: var(--muted); margin: 0 0 24px; line-height: 1.65; }
 label { display: block; font-weight: 600; margin: 16px 0; }
 input {
@@ -82,7 +82,7 @@ input {
 }
 input:focus { border-color: #108ee9; outline: 3px solid #edf7ff; }
 form button { width: 100%; height: 50px; margin: 8px 0 18px; font-size: var(--body-size); font-weight: 600; }
-.sign-in input, .sign-in form button { height: clamp(50px, 4.1vw, 56px); }
+.sign-in input, .sign-in form button { height: clamp(46px, 3.6vw, 52px); }
 a { cursor: pointer; color: #096aae; }
 form + a { display: block; text-align: center; }
 .error, .success { padding: 10px; margin: 12px 0; }
@@ -91,7 +91,7 @@ form + a { display: block; text-align: center; }
 .actions, .demo-account { display: flex; align-items: center; gap: 12px; }
 .actions { flex-wrap: wrap; }
 .demo-account {
-  padding: 12px 16px;
+  padding: 9px 14px;
   border: 1px solid #d1e3f6;
   border-radius: 6px;
   background: white;
