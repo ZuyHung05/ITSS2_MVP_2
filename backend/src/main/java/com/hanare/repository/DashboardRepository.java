@@ -47,7 +47,7 @@ public interface DashboardRepository extends JpaRepository<TaskEntity,UUID> {
     }
     @Query(value="SELECT id,opens_at AS \"opensAt\",closes_at AS \"closesAt\",timezone_id AS \"timezoneId\",status,recovered_late AS \"recoveredLate\" FROM checkpoint WHERE workspace_id=:workspaceId AND id=:checkpointId",nativeQuery=true)
     Optional<CheckpointRow> checkpoint(@Param("workspaceId") UUID workspaceId,@Param("checkpointId") UUID checkpointId);
-    @Query(value="SELECT id,opens_at AS \"opensAt\",closes_at AS \"closesAt\",timezone_id AS \"timezoneId\",status,recovered_late AS \"recoveredLate\" FROM checkpoint WHERE workspace_id=:workspaceId ORDER BY CASE WHEN status='OPEN' THEN 0 ELSE 1 END,closes_at DESC LIMIT 1",nativeQuery=true)
+    @Query(value="SELECT id,opens_at AS \"opensAt\",closes_at AS \"closesAt\",timezone_id AS \"timezoneId\",status,recovered_late AS \"recoveredLate\" FROM checkpoint WHERE workspace_id=:workspaceId AND opens_at<=now() ORDER BY CASE WHEN status='OPEN' AND closes_at>now() THEN 0 ELSE 1 END,closes_at DESC LIMIT 1",nativeQuery=true)
     Optional<CheckpointRow> latestCheckpoint(@Param("workspaceId") UUID workspaceId);
     @Query(value="""
         SELECT t.id,t.title,t.difficulty,t.plan_status AS "planStatus",t.work_status AS "workStatus",

@@ -1,6 +1,7 @@
 package com.hanare.service;
 
 import com.hanare.repository.Phase2JpaRepository;
+import com.hanare.security.DemoTokenPolicy;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,6 +21,9 @@ public class DeadlineNotificationService {
     }
     public Map<String,Object> scan(UUID workspace,Instant now,String source,boolean force,UUID actor) {
         UUID run=UUID.randomUUID();
+        if (DemoTokenPolicy.WORKSPACE.equals(workspace)) {
+            return Map.of("runId",run,"forceResend",force,"sent",0,"duplicates",0,"skipped",0,"failed",0,"unknown",0);
+        }
         Map<String,Integer> counts=new HashMap<>();
         for(String name:new String[]{"SENT","DUPLICATE","SKIPPED","FAILED","UNKNOWN"}) counts.put(name,0);
         var settings=db.queryForMap("SELECT slack_enabled,slack_channel_id,timezone_id FROM workspace WHERE id=?",workspace);

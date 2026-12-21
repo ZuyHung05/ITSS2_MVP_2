@@ -5,8 +5,6 @@ import com.hanare.service.SlackClient;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -20,12 +18,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest @ActiveProfiles("test")
 class SlackDeadlineScanTest {
-    private static final UUID WORKSPACE=UUID.fromString("40000000-0000-4000-8000-000000000001");
+    private static final UUID WORKSPACE=UUID.randomUUID();
     @Autowired JdbcTemplate db;
     @Autowired DeadlineNotificationService deadlines;
     @Autowired SlackClient client;
     @Test void normalScanDeduplicatesAndDemoRunsIndependently() throws Exception {
-        db.execute(Files.readString(Path.of("../.scratch/supabase_demo_slack_alert.sql")));
+        SlackTestWorkspace.seed(db,WORKSPACE);
         db.update("UPDATE workspace SET slack_enabled=true,slack_channel_id='C12345678' WHERE id=?",WORKSPACE);
         db.update("UPDATE workspace_member SET slack_user_id='U12345678' WHERE workspace_id=? AND user_id=(SELECT id FROM users WHERE email='member1@hanare.local')",WORKSPACE);
         db.update("UPDATE workspace_member SET slack_user_id=NULL WHERE workspace_id=? AND user_id=(SELECT id FROM users WHERE email='member2@hanare.local')",WORKSPACE);

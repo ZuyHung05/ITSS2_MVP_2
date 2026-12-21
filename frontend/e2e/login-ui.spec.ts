@@ -45,7 +45,7 @@ test('the sidebar and workspace screens remain usable after signing in', async (
     '/auth/me': user,
     '/workspaces': [workspace],
     '/notifications': [],
-    '/dashboard': {progress: {done: 0, total: 0, percent: null}, priorityTasks: [], memberCards: []},
+    '/dashboard': {week: 2, progress: {done: 1, total: 4, percent: 25}, priorityTasks: [], memberCards: []},
     '/tasks': empty, '/modules': empty, '/checkpoints/current': {status: 'OPEN', closesAt: '2030-01-01T00:00:00Z', timezoneId: 'UTC'},
     '/support-posts': empty, '/contributions/me': {}, '/contributions/me/history': empty,
     '/members': [user]
@@ -69,6 +69,8 @@ test('the sidebar and workspace screens remain usable after signing in', async (
   await page.getByRole('button', {name: 'Đăng nhập'}).click();
   await page.locator('.workspace-card').click();
   await expect(page.locator('.task-panel')).toBeVisible();
+  await expect(page.locator('.checkpoint')).toHaveText('Tuần 2');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow','25');
   const mobile = info.project.name === 'mobile';
   await expect(page.locator(mobile ? '.mobile-header strong' : '.workspace-switcher strong')).toHaveText('TeamPace');
   if (!mobile) {
@@ -131,7 +133,7 @@ test('week 6 waits for the API and fits the team on a laptop screen', async ({pa
     '/demo/accounts': {accounts},
     '/demo/login': {workspaceId: workspace.id, accessToken: 'demo-ui-test', runId: 'test'},
     '/auth/me': user, '/workspaces': [workspace], '/notifications': [],
-    '/dashboard': {memberCards, week: 6, totalWeeks: 10, teamHealth: 'SLIGHT_DELAY',
+    '/dashboard': {memberCards, week: 6, totalWeeks: 10, progress: {done: 6, total: 10, percent: 60}, teamHealth: 'SLIGHT_DELAY',
       overdueCount: 2, pendingReviewCount: 0, priorityTasks: []}
   };
   await page.route('**/api/**', async route => {
@@ -149,6 +151,8 @@ test('week 6 waits for the API and fits the team on a laptop screen', async ({pa
     release();
   }
   await expect(page.locator('.checkpoint')).toHaveText('Tuần 6/10');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow','60');
+  await expect(page.locator('.health-ring')).toHaveCount(0);
   const team = page.locator('.week6-member');
   await expect(team).toHaveCount(5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

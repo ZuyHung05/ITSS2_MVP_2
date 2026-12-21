@@ -1,7 +1,7 @@
 package com.hanare.service;
 
 import java.util.UUID;
-import java.time.Instant;
+import com.hanare.security.DemoTokenPolicy;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -19,20 +19,11 @@ public class SlackBusinessEvents {
     public SlackBusinessEvents(SlackNotificationDelivery delivery) { this.delivery=delivery; }
     @PreDestroy public void shutdown() { executor.shutdown(); }
     public void publish(UUID workspace,UUID recipient,String event,String identity,String body) {
-        if(!TransactionSynchronizationManager.isSynchronizationActive()) return;
+        if(DemoTokenPolicy.WORKSPACE.equals(workspace) || !TransactionSynchronizationManager.isSynchronizationActive()) return;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCommit() {
                 try { executor.execute(() -> delivery.personal(workspace,recipient,event,identity,body,"EVENT")); }
                 catch(RuntimeException ignored) {}
-            }
-        });
-    }
-    public void publishSupportOpened(UUID workspace,UUID run,UUID post,int round,String title,Instant deadline,Instant target) {
-        if(!TransactionSynchronizationManager.isSynchronizationActive()) return;
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override public void afterCommit() {
-                try { executor.execute(()->delivery.supportOpened(workspace,run,post,round,title,deadline,target)); }
-                catch(RuntimeException ignored) { }
             }
         });
     }

@@ -111,6 +111,7 @@ public class DemoService {
             if(row.get("response_json")!=null)
                 return mapper.readValue((String)row.get("response_json"),new TypeReference<Map<String,Object>>() {});
             Map<String,Object> result=db.queryForMap("SELECT * FROM hanare_demo.reset_week6()");
+            db.prepareWeek6Tasks(DemoTokenPolicy.WORKSPACE);
             db.update("UPDATE week6_demo_reset_request SET response_json=CAST(? AS jsonb) WHERE request_key=?",mapper.writeValueAsString(result),requestKey);
             return result;
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {

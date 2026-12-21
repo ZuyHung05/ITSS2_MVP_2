@@ -122,7 +122,7 @@ public class TaskSubmissionService {
             submission,taskId,checkpoint,actor,result,url,Timestamp.from(now),deadline,write(snapshot),hasImage?input.evidenceImageUrl():null);
         db.update(TaskSubmissionServiceSql.Q6,taskId);
         UUID lead=db.queryForObject(TaskSubmissionServiceSql.Q7,UUID.class,workspaceId);
-        db.update(TaskSubmissionServiceSql.Q8,UUID.randomUUID(),workspaceId,lead,"submission:"+submission+":"+lead,"{\"taskId\":\""+taskId+"\",\"submissionId\":\""+submission+"\"}");
+        db.update(TaskSubmissionServiceSql.Q8,UUID.randomUUID(),workspaceId,lead,"submission:"+submission+":"+lead,write(Map.of("taskId",taskId,"title",task.get("title"),"submissionId",submission)));
         Map<String,Object> response=new LinkedHashMap<>();
         response.put("submissionId",submission);response.put("checkpointId",checkpoint);response.put("submittedAt",now);response.put("taskId",taskId);response.put("workStatus","SUBMITTED");
         db.update(TaskSubmissionServiceSql.Q9,workspaceId,actor,"submit:"+taskId,key,requestHash,write(response));

@@ -13,7 +13,7 @@ test('Hai thành viên nhận cùng một việc, chỉ một người thành c�
  await Promise.all([lan.getByRole('button',{name:'Nhận hỗ trợ'}).click(),hoang.getByRole('button',{name:'Nhận hỗ trợ'}).click()]);
  const [a,b]=await responses;expect([a.status(),b.status()].sort()).toEqual([200,409]);
  const winner=a.status()===200?lan:hoang,loser=a.status()===409?lan:hoang;
- await expect(winner.getByText('Chờ duyệt — chưa tính điểm')).toBeVisible();
+ await expect(winner.getByText('Chưa tính điểm. Hãy nộp kết quả để trưởng nhóm duyệt.')).toBeVisible();
  await expect(loser.getByRole('alert')).toContainText('Đã có người nhận');
  await expect(loser.locator('.p3-drawer')).toHaveCount(0);await expect(loser).not.toHaveURL(/postId=/);
  await nam.keyboard.press('Escape');await nam.reload();await expect(nam.locator('.task-row').filter({hasText:'Hoàn thiện trang báo cáo'})).toHaveCount(0);

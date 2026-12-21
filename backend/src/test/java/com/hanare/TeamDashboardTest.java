@@ -82,8 +82,20 @@ class TeamDashboardTest {
         db.update("UPDATE task SET current_deadline_at=(SELECT closes_at FROM checkpoint WHERE id=?) WHERE workspace_id=? AND current_assignee_user_id=?",current,demo,hai);
         assertEquals("ON_TRACK",api.dashboard(demo,null,null,as(minh)).get("teamHealth"));
     }
+    @Test @Transactional void futureCheckpointsDoNotAdvanceCurrentWeek() {
+        var week = api.dashboard(W,null,null,as(MEMBER)).get("week");
+        UUID next = UUID.randomUUID();
+        db.update("""
+            INSERT INTO checkpoint(id,workspace_id,opens_at,closes_at,status,timezone_id)
+            VALUES(?,?,now()+interval '7 days',now()+interval '14 days','OPEN','Asia/Ho_Chi_Minh')
+            """,next,W);
+        assertEquals(week,api.dashboard(W,null,null,as(MEMBER)).get("week"));
+        assertEquals(((Number)week).longValue()+1,api.dashboard(W,next,null,as(MEMBER)).get("week"));
+    }
     @Test void countsOnlyApprovedAndKeepsOverdueHelpAsOneTask() {
         var result=api.dashboard(W,null,null,as(TL));
+        assertTrue(((Number)result.get("week")).longValue() > 0);
+        assertFalse(result.containsKey("totalWeeks"));
         var progress=(Map<?,?>)result.get("progress");
         assertEquals(7,progress.get("total"));
         assertEquals(1,progress.get("done"));

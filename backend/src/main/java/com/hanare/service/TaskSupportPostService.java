@@ -27,7 +27,6 @@ public class TaskSupportPostService {
     private final SupportPostRepository posts;
     private final Phase2JpaRepository db;
     private final Phase2IdempotencyService idempotency;
-    @org.springframework.beans.factory.annotation.Autowired(required=false) private SlackBusinessEvents slackEvents;
     public TaskSupportPostService(WorkspaceRepository workspaces,TaskRepository tasks,SupportPostRepository posts,Phase2JpaRepository db,Phase2IdempotencyService idempotency){
         this.workspaces=workspaces;this.tasks=tasks;this.posts=posts;this.db=db;this.idempotency=idempotency;
     }
@@ -63,8 +62,7 @@ public class TaskSupportPostService {
             db.update(TaskSupportPostServiceSql.Q3,taskId,post,taskId);
             db.update("UPDATE support_post SET target_deadline_at=?,scope_snapshot=jsonb_set(scope_snapshot,'{effectiveDeadlineAt}',to_jsonb(CAST(? AS timestamptz))) WHERE id=?",Timestamp.from(target),Timestamp.from(target),post);
             db.update("INSERT INTO support_event(id,post_id,actor_id,kind,round_no) VALUES(?,?,?,'OPENED',1)",UUID.randomUUID(),post,actor);
-            UUID run=db.queryForObject("SELECT run_id FROM week6_demo_state WHERE workspace_id=?",UUID.class,workspace);
-            if(slackEvents!=null) slackEvents.publishSupportOpened(workspace,run,post,1,title,deadline,target);
+            db.update(TaskSupportPostServiceSql.NOTIFY_HELPERS,post);
             return Map.of("requestId",post,"taskId",taskId,"status","OPEN","pointsPercent",points,
                 "deadlineAt",deadline,"targetDeadlineAt",target);
         });
@@ -85,6 +83,7 @@ public class TaskSupportPostService {
         if(posts.existsByTaskId(taskId))throw fail(HttpStatus.CONFLICT,"SUPPORT_POST_EXISTS");
         UUID id=UUID.randomUUID();posts.saveAndFlush(new SupportPostEntity(id,taskId,workspaceId,actor,input.publicDescription().trim()));
         db.update(TaskSupportPostServiceSql.Q3,taskId,id,taskId);
+        db.update(TaskSupportPostServiceSql.NOTIFY_HELPERS,id);
         return Map.of("postId",id,"status","OPEN","version",0,"scopeRevision",1);
     }
 }

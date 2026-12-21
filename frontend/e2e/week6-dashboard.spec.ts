@@ -9,8 +9,8 @@ test('mỗi cửa sổ chọn một người và đọc tổng quan tuần 6', a
   await page.locator('.demo-account').filter({hasText:name}).getByRole('button',{name:'Vào nhanh'}).click();
   await expect(page.getByRole('heading',{name:/Tổng quan/})).toBeVisible();
  }
- await expect(lead.locator('.week6-health')).toContainText('Tuần');
- await expect(lead.locator('.week6-health')).toContainText('6/10');
+ await expect(lead.locator('.checkpoint')).toContainText('Tuần');
+ await expect(lead.locator('.checkpoint')).toContainText('6/10');
  await expect(lead.locator('.week6-health')).toContainText('Hơi chậm');
  await expect(lead.locator('.week6-member')).toHaveCount(5);
  await expect(member.locator('.week6-member')).toHaveCount(5);

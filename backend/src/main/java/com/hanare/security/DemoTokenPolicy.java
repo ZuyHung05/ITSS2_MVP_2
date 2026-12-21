@@ -39,7 +39,8 @@ public class DemoTokenPolicy {
                 || relative.matches("/checkpoints(?:/current|/"+ID+")?")
                 || relative.equals("/members") || relative.equals("/modules") || relative.equals("/notifications");
             if("POST".equals(method)) return relative.matches("/tasks/"+ID+"/submissions")
-                || relative.matches("/submissions/"+ID+"/reviews");
+                || relative.matches("/submissions/"+ID+"/reviews")
+                || relative.matches("/notifications/"+ID+"/read");
             return false;
         }
         if("GET".equals(method)) {

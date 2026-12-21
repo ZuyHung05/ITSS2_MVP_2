@@ -131,14 +131,14 @@ public class SubmissionReviewService {
                 award=points;
                 UUID original=(UUID)row.get("original_assignee_user_id");
                 if(!original.equals(assignee)) db.update(SubmissionReviewServiceSql.Q14,
-                    UUID.randomUUID(),workspaceId,original,"support-review:"+reviewId+":"+original,write(Map.of("taskId",taskId,"reviewId",reviewId)));
+                    UUID.randomUUID(),workspaceId,original,"support-review:"+reviewId+":"+original,write(Map.of("taskId",taskId,"title",row.get("title"),"reviewId",reviewId)));
             } else {
                 db.update(SubmissionReviewServiceSql.Q15,taskId);
                 db.update(SubmissionReviewServiceSql.Q16,taskId);
             }
         }
         db.update(SubmissionReviewServiceSql.Q17,
-            UUID.randomUUID(),workspaceId,assignee,"review:"+reviewId+":"+assignee,write(Map.of("taskId",taskId,"decision",input.decision())));
+            UUID.randomUUID(),workspaceId,assignee,"review:"+reviewId+":"+assignee,write(Map.of("taskId",taskId,"title",row.get("title"),"decision",input.decision())));
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("reviewId",reviewId);result.put("taskId",taskId);result.put("workStatus",accepted?"DONE":input.decision());result.put("award",award);
         db.update(SubmissionReviewServiceSql.Q18,workspaceId,reviewer,operation,key,requestHash,write(result));

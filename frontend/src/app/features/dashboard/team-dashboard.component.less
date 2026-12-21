@@ -112,15 +112,11 @@
 .page-controls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-top: 1px solid #e8e8e8; font-size: var(--label-size); color: #595959; }
 .page-controls span:first-child { margin-right: auto; }
 .page-controls button { height: 34px; }
-.week6-health { gap: 20px; }
-.health-ring { width: 72px; height: 72px; border: 5px solid #22c55e; border-radius: 50%; display: grid; place-content: center; text-align: center; flex-shrink: 0; }
-.health-ring.SLIGHT_DELAY { border-color: #f59e0b; }
-.health-ring.CRITICAL { border-color: #ef4444; }
-.health-ring span, .week6-health small { font-size: var(--label-size); color: #595959; }
-.health-ring strong { font-size: 1.125rem; line-height: 1.1; }
-.week6-health h2 { font-size: 1.25rem; margin: 0; }
-.health-count { margin-left: auto; }
-.health-count strong { display: block; font-size: 1.5rem; line-height: 1.2; }
+.metrics .health-label { font-size: 1.0625rem; line-height: 1.4; margin-top: 4px; }
+.health-label.SLIGHT_DELAY { color: #b45309; }
+.health-label.CRITICAL { color: #be123c; }
+.health-label.ON_TRACK { color: #047857; }
+.week6-health .metrics { grid-template-columns: 1.4fr 1fr 1fr; }
 .week6-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @container (max-width: 829px) {
   .week6-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -183,7 +179,7 @@ textarea, select, input { width: 100%; border: 1px solid #d9d9d9; border-radius:
   }
 }
 @container (max-width: 830px) {
-  .kpi:not(.week6-health) { display: block; }
+  .kpi { display: block; }
   .metrics { margin-top: 14px; width: 100%; }
   .metrics > div:first-child { padding-left: 0; border: 0; }
 }
@@ -211,6 +207,5 @@ textarea, select, input { width: 100%; border: 1px solid #d9d9d9; border-radius:
   .task-heading { padding: 14px 16px; }
   .row-actions button { min-height: 40px; }
   .task-row .row-actions { min-width: 0; }
-  .week6-health { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .health-count { margin-left: 0; }
+  .metrics .health-label { font-size: 1rem; }
 }
