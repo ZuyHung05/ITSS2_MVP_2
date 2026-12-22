@@ -39,7 +39,9 @@ public interface DashboardRepository extends JpaRepository<TaskEntity,UUID> {
         Boolean getHasHelp();Boolean getHasSupportPost();UUID getSubmissionCheckpointId();
         String getSubmissionCheckpointStatus();Boolean getSubmittedLate();Boolean getCanReview();
     }
-    interface MemberRow {UUID getId();String getName();}
+    interface MemberRow {
+        UUID getId(); String getName(); boolean getMissingReport(); int getMissedCheckpoints();
+    }
     interface DemoStateRow {UUID getRunId();Integer getTotalWeeks();}
     interface ReviewRow {
         UUID getTaskId();String getTitle();Long getVersion();UUID getSubmissionId();
@@ -64,25 +66,31 @@ public interface DashboardRepository extends JpaRepository<TaskEntity,UUID> {
         LEFT JOIN checkpoint c ON c.id=s.checkpoint_id WHERE t.workspace_id=:workspaceId
         """,nativeQuery=true)
     List<TaskRow> tasks(@Param("workspaceId") UUID workspaceId);
-    @Query(value="SELECT wm.user_id AS id,u.display_name AS name FROM workspace_member wm JOIN users u ON u.id=wm.user_id WHERE wm.workspace_id=:workspaceId AND wm.role='MEMBER' ORDER BY u.display_name,wm.user_id",nativeQuery=true)
-    List<MemberRow> members(@Param("workspaceId") UUID workspaceId);
-    @Query(value="SELECT wm.user_id AS id,u.display_name AS name FROM workspace_member wm JOIN users u ON u.id=wm.user_id WHERE wm.workspace_id=:workspaceId ORDER BY wm.user_id",nativeQuery=true)
-    List<MemberRow> allMembers(@Param("workspaceId") UUID workspaceId);
+    // Rank closed periods once per workspace. A gap in the reports breaks a missing streak.
+    @Query(value="""
+        WITH periods AS (
+            SELECT id, row_number() OVER (ORDER BY closes_at DESC) AS position
+            FROM checkpoint
+            WHERE workspace_id=:workspaceId AND status='CLOSED' AND closes_at<=:through
+        ), missed AS (
+            SELECT r.user_id, p.position,
+                   row_number() OVER (PARTITION BY r.user_id ORDER BY p.position) AS missing_position
+            FROM periods p JOIN checkpoint_report r ON r.checkpoint_id=p.id
+            WHERE r.status='MISSING'
+        )
+        SELECT wm.user_id AS id,u.display_name AS name,
+               EXISTS (SELECT 1 FROM checkpoint_report r
+                       WHERE r.checkpoint_id=:checkpointId AND r.user_id=wm.user_id AND r.status='MISSING') AS "missingReport",
+               (SELECT count(*) FROM missed m WHERE m.user_id=wm.user_id AND m.position=m.missing_position) AS "missedCheckpoints"
+        FROM workspace_member wm JOIN users u ON u.id=wm.user_id
+        WHERE wm.workspace_id=:workspaceId ORDER BY wm.role,wm.user_id
+        """,nativeQuery=true)
+    List<MemberRow> allMembers(@Param("workspaceId") UUID workspaceId,
+                               @Param("checkpointId") UUID checkpointId, @Param("through") Instant through);
     @Query(value="SELECT run_id AS \"runId\",total_weeks AS \"totalWeeks\" FROM week6_demo_state WHERE workspace_id=:workspaceId",nativeQuery=true)
     Optional<DemoStateRow> demoState(@Param("workspaceId") UUID workspaceId);
     @Query(value="SELECT count(*) FROM checkpoint WHERE workspace_id=:workspaceId AND closes_at<=:closeAt",nativeQuery=true)
     long weekNumber(@Param("workspaceId") UUID workspaceId,@Param("closeAt") Instant closeAt);
-    @Query(value="""
-        SELECT count(*) FROM (
-          SELECT sum(CASE WHEN r.status='MISSING' THEN 0 ELSE 1 END)
-            OVER (ORDER BY c.closes_at DESC,c.id DESC) AS stopped
-          FROM checkpoint c LEFT JOIN checkpoint_report r ON r.checkpoint_id=c.id AND r.user_id=:memberId
-          WHERE c.workspace_id=:workspaceId AND c.status='CLOSED'
-        ) consecutive WHERE stopped=0
-        """,nativeQuery=true)
-    long consecutiveMissing(@Param("workspaceId") UUID workspaceId,@Param("memberId") UUID memberId);
-    @Query(value="SELECT count(*) FROM checkpoint_report WHERE checkpoint_id=:checkpointId AND user_id=:memberId AND status='MISSING'",nativeQuery=true)
-    long missingForMember(@Param("checkpointId") UUID checkpointId,@Param("memberId") UUID memberId);
     @Query(value="SELECT count(*) FROM checkpoint_report r JOIN workspace_member wm ON wm.user_id=r.user_id AND wm.workspace_id=:workspaceId AND wm.role='MEMBER' WHERE r.checkpoint_id=:checkpointId AND r.status='MISSING'",nativeQuery=true)
     long missingForWorkspace(@Param("workspaceId") UUID workspaceId,@Param("checkpointId") UUID checkpointId);
     @Query(value="""

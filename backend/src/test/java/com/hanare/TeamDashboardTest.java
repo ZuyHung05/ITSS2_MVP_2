@@ -116,10 +116,43 @@ class TeamDashboardTest {
         UUID other=UUID.fromString("10000000-0000-4000-8000-000000000003");
         assertThrows(ResponseStatusException.class,()->api.dashboard(W,null,other,as(MEMBER)));
         var own=api.dashboard(W,null,null,as(MEMBER));
-        assertTrue(((List<?>)own.get("memberCards")).isEmpty());
+        var leaderView=api.dashboard(W,null,null,as(TL));
+        assertEquals(leaderView.get("memberCards"),own.get("memberCards"));
+        assertEquals(leaderView.get("teamHealth"),own.get("teamHealth"));
+        assertEquals(leaderView.get("progress"),own.get("progress"));
+        assertTrue(((List<Map<String,Object>>)own.get("memberCards")).stream().anyMatch(c->TL.equals(c.get("id"))));
+        for(var task:(List<Map<String,Object>>)own.get("priorityTasks")) {
+            assertEquals(MEMBER,task.get("assigneeUserId"));
+            assertEquals(false,task.get("canReview"));
+        }
+        assertThrows(ResponseStatusException.class,()->api.dashboard(W,null,null,as(UUID.randomUUID())));
         assertThrows(ResponseStatusException.class,()->api.reviewQueue(W,as(MEMBER)));
         assertTrue(api.reviewQueue(W,as(TL)).stream().anyMatch(t->"Helper submitted".equals(t.get("title"))));
         assertTrue(api.memberTasks(W,MEMBER,as(TL)).stream().anyMatch(t->"Draft task".equals(t.get("title"))));
+    }
+    @Test @Transactional void allMembersSeeConsecutiveReportAlertsEvenWithoutTaskDelays() {
+        UUID w=UUID.randomUUID(),other=UUID.fromString("10000000-0000-4000-8000-000000000003");
+        db.update("INSERT INTO workspace(id,name,tl_user_id) VALUES(?, 'Progress', ?)",w,TL);
+        db.update("INSERT INTO workspace_member(workspace_id,user_id,role) VALUES(?,?,'MEMBER'),(?,?,'MEMBER')",w,MEMBER,w,other);
+        db.update("""
+            INSERT INTO checkpoint(id,workspace_id,opens_at,closes_at,status,timezone_id)
+            SELECT gen_random_uuid(),?,now()-(i+1)*interval '7 days',now()-i*interval '7 days','CLOSED','Asia/Ho_Chi_Minh'
+            FROM generate_series(1,2) i
+            """,w);
+        db.update("""
+            INSERT INTO checkpoint_report(id,checkpoint_id,user_id,status)
+            SELECT gen_random_uuid(),id,?,'MISSING' FROM checkpoint WHERE workspace_id=?
+            """,other,w);
+        for(UUID actor:List.of(MEMBER,other,TL)){
+            var dashboard=api.dashboard(w,null,null,as(actor));
+            assertEquals("SLIGHT_DELAY",dashboard.get("teamHealth"));
+            var cards=(List<Map<String,Object>>)dashboard.get("memberCards");
+            assertEquals(3,cards.size());
+            var alert=cards.stream().filter(c->other.equals(c.get("id"))).findFirst().orElseThrow();
+            assertEquals("red",alert.get("risk"));
+            assertEquals(2,alert.get("missedCheckpoints"));
+            assertEquals(0,alert.get("overdueCount"));
+        }
     }
     @Test @Transactional void emptyWorkspaceDoesNotClaimFullProgress(){
         UUID fresh=UUID.randomUUID();

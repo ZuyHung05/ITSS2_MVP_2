@@ -45,7 +45,9 @@ test('the sidebar and workspace screens remain usable after signing in', async (
     '/auth/me': user,
     '/workspaces': [workspace],
     '/notifications': [],
-    '/dashboard': {week: 2, progress: {done: 1, total: 4, percent: 25}, priorityTasks: [], memberCards: []},
+    '/dashboard': {week: 2, teamHealth: 'SLIGHT_DELAY', progress: {done: 1, total: 4, percent: 25}, priorityTasks: [],
+      memberCards: [{id:'member', name:'An', risk:'green', taskCount:1, doneCount:1},
+                    {id:'other', name:'Hải', risk:'red', taskCount:3, doneCount:0, missedCheckpoints:2, overdueCount:0}]},
     '/tasks': empty, '/modules': empty, '/checkpoints/current': {status: 'OPEN', closesAt: '2030-01-01T00:00:00Z', timezoneId: 'UTC'},
     '/support-posts': empty, '/contributions/me': {}, '/contributions/me/history': empty,
     '/members': [user]
@@ -70,6 +72,13 @@ test('the sidebar and workspace screens remain usable after signing in', async (
   await page.locator('.workspace-card').click();
   await expect(page.locator('.task-panel')).toBeVisible();
   await expect(page.locator('.checkpoint')).toHaveText('Tuần 2');
+  await expect(page.locator('.kpi')).toContainText('Hơi chậm');
+  await expect(page.locator('.member-grid article')).toHaveCount(2);
+  const alertCard=page.locator('.member.red');
+  await expect(alertCard).toContainText('Hải');
+  await expect(alertCard).toContainText('Bỏ lỡ 2 kỳ');
+  await expect(alertCard).toHaveCSS('border-top-color','rgb(220, 38, 38)');
+  await expect(page.locator('.head-actions')).toHaveCount(0);
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow','25');
   const mobile = info.project.name === 'mobile';
   await expect(page.locator(mobile ? '.mobile-header strong' : '.workspace-switcher strong')).toHaveText('TeamPace');
@@ -125,7 +134,7 @@ test('week 6 waits for the API and fits the team on a laptop screen', async ({pa
   const accounts = [{accountKey: 'lan', displayName: 'Lan', role: user.role}];
   const memberCards = ['Minh', 'Lan', 'Hoàng', 'Nam', 'Hải'].map((name, i) => ({
     id: String(i), name, risk: i === 4 ? 'red' : i % 2 ? 'yellow' : 'green',
-    thisWeekRemaining: i % 2, missedCheckpoints: i === 4 ? 2 : 0, overdueCount: i === 4 ? 2 : 0
+    taskCount: 2, doneCount: i === 4 ? 0 : 2 - i % 2, thisWeekRemaining: i % 2, missedCheckpoints: i === 4 ? 2 : 0, overdueCount: i === 4 ? 2 : 0
   }));
   let release!: () => void;
   const waiting = new Promise<void>(resolve => { release = resolve; });

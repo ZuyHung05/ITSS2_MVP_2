@@ -207,3 +207,10 @@ Chi tiết triển khai, kiểm thử, ảnh thật và các gate G1/G2/G3 tại
 ## Chạy localhost sau khi clone
 
 - Quyết định: profile `dev` dùng PostgreSQL cục bộ theo Docker Compose; môi trường mặc định phải cung cấp `DB_URL` và `DB_USERNAME` rõ ràng để không vô tình kết nối Supabase. `npm start` tự ghi cấu hình API, mặc định là backend local. Hướng dẫn README nêu cách bật và seed Demo cục bộ, không gửi Slack.
+
+## Tiến độ chung và cảnh báo trên Dashboard
+
+- Tất cả thành viên cùng nhóm, kể cả trưởng nhóm, xem được tiến độ chung, tình trạng nhóm và thẻ tiến độ từng người. Hàng đợi cá nhân, minh chứng, quyền lọc việc của người khác, duyệt kết quả và đăng thay vẫn theo phân quyền hiện có. Không trả thêm nội dung riêng của việc trong thẻ tiến độ.
+- Thẻ có viền đỏ khi bỏ lỡ ít nhất hai kỳ báo cáo đã chốt liên tiếp. Giữ ngưỡng cảnh báo theo số việc quá hạn của dự án, từ hai việc với nhóm mẫu Tuần 6 và từ ba việc với nhóm thường. Khi chỉ một người báo động, nhóm hiện “Hơi chậm”. Truy vấn tính cả nhóm trong một lượt, có xét kỳ đang xem.
+- Dashboard tự làm mới khi quay lại tab và trong lúc tab hiển thị, mỗi 2 giây với bản mẫu và 15 giây với nhóm thường. Số tuần lấy từ các kỳ báo cáo, chỉ hiện tổng số tuần nếu có dữ liệu. Bài nhờ giúp xuất hiện trong chuông TeamPace. Các sự kiện demo không yêu cầu Slack.
+- Đã kiểm tra trên PostgreSQL 16 cục bộ. 111 bài backend, 13 bài frontend, 8 bài giao diện và 4 lượt kiểm thử Dashboard cùng luồng ba tài khoản trên Chrome desktop và mobile đều đạt. Đã đối chiếu tài khoản thường với vai trò thành viên và trưởng nhóm, và kiểm tra viền đỏ trên màn hình Minh, Lan, Nam. Không triển khai lên môi trường dùng chung.
