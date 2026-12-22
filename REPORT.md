@@ -214,3 +214,8 @@ Chi tiết triển khai, kiểm thử, ảnh thật và các gate G1/G2/G3 tại
 - Thẻ có viền đỏ khi bỏ lỡ ít nhất hai kỳ báo cáo đã chốt liên tiếp. Giữ ngưỡng cảnh báo theo số việc quá hạn của dự án, từ hai việc với nhóm mẫu Tuần 6 và từ ba việc với nhóm thường. Khi chỉ một người báo động, nhóm hiện “Hơi chậm”. Truy vấn tính cả nhóm trong một lượt, có xét kỳ đang xem.
 - Dashboard tự làm mới khi quay lại tab và trong lúc tab hiển thị, mỗi 2 giây với bản mẫu và 15 giây với nhóm thường. Số tuần lấy từ các kỳ báo cáo, chỉ hiện tổng số tuần nếu có dữ liệu. Bài nhờ giúp xuất hiện trong chuông TeamPace. Các sự kiện demo không yêu cầu Slack.
 - Đã kiểm tra trên PostgreSQL 16 cục bộ. 111 bài backend, 13 bài frontend, 8 bài giao diện và 4 lượt kiểm thử Dashboard cùng luồng ba tài khoản trên Chrome desktop và mobile đều đạt. Đã đối chiếu tài khoản thường với vai trò thành viên và trưởng nhóm, và kiểm tra viền đỏ trên màn hình Minh, Lan, Nam. Không triển khai lên môi trường dùng chung.
+# Tối ưu thời gian tải workspace
+
+- Tải hồ sơ và danh sách workspace đồng thời; tải thành viên và thông báo đồng thời sau khi xác định workspace. Hai cặp yêu cầu độc lập, không đổi quyền hoặc dữ liệu.
+- Giữ nguyên nhịp cập nhật thông báo và cơ chế xử lý lỗi. Tối ưu này giảm thời gian chờ các lượt mạng tuần tự, nhưng không ngăn Render Free ngủ khi không sử dụng.
+

@@ -37,6 +37,32 @@ test('only accounts returned by the presentation API can be selected', async ({p
   await expect(page.getByRole('button', {name: 'Đăng nhập'})).toBeVisible();
 });
 
+test('loads the account and workspaces concurrently', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('hanare_token', 'ui-test-token'));
+  let releaseUser!: () => void;
+  const userGate = new Promise<void>(resolve => { releaseUser = resolve; });
+  let workspaceRequested = false;
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/auth/me') {
+      await userGate;
+      return route.fulfill({json: {id: 'member', displayName: 'An', email: 'an@example.test'}});
+    }
+    if (path === '/api/workspaces') {
+      workspaceRequested = true;
+      return route.fulfill({json: []});
+    }
+    return route.fulfill({json: []});
+  });
+  try {
+    await page.goto('/workspaces', {waitUntil: 'domcontentloaded'});
+    await expect.poll(() => workspaceRequested).toBe(true);
+  } finally {
+    releaseUser();
+  }
+  await expect(page.getByText('An', {exact: true})).toHaveCount(1);
+});
+
 test('the sidebar and workspace screens remain usable after signing in', async ({page}, info) => {
   const user = {id: 'member', displayName: 'An', email: 'an@example.test', role: 'MEMBER'};
   const workspace = {id: '20000000-0000-4000-8000-000000000001', name: 'TeamPace', role: user.role, memberCount: 1};
