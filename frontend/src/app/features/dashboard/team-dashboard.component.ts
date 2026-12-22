@@ -39,12 +39,21 @@ export class TeamDashboardComponent implements OnChanges, OnDestroy {
   get demoWorkspace(){return this.lead&&this.workspaceId==='40000000-0000-4000-8000-000000000001'}
   get week6(){return this.workspaceId==='26000000-0000-4000-8000-000000000001'}
   get healthLabel(){return this.data?.teamHealth==='CRITICAL'?'Rất chậm':this.data?.teamHealth==='SLIGHT_DELAY'?'Hơi chậm':'Đúng tiến độ'}
-  riskLabel(risk:string){return risk==='red'?'Quá hạn':risk==='yellow'?'Cần chú ý':'Đúng tiến độ'}
+  riskLabel(member:MemberCardDto){
+    if(member.risk==='red')return (member.missedCheckpoints??0)>=2?'Trễ báo cáo':'Quá hạn';
+    if(member.risk==='neutral')return 'Chưa có việc';
+    return member.risk==='yellow'?'Cần chú ý':'Đúng tiến độ';
+  }
   difficultyLabel(value:string){return value==='HARD'?'Khó':value==='MEDIUM'?'Vừa':'Dễ'}
-  @HostListener('window:focus') refreshOnFocus(){if(this.week6&&this.workspaceId&&!document.hidden)this.load()}
-  @HostListener('document:visibilitychange') refreshOnVisibility(){if(this.week6&&this.workspaceId&&!document.hidden)this.load()}
-  private readonly refreshTimer=window.setInterval(()=>{if(this.week6&&this.workspaceId&&!document.hidden&&!this.busy)this.load()},2000);
-  ngOnDestroy(){window.clearInterval(this.refreshTimer);if(this.reviewImage.startsWith('blob:'))URL.revokeObjectURL(this.reviewImage)}
+  private refreshTimer?:number;
+  private requestId=0;
+  private refreshing=false;
+  @HostListener('window:focus')
+  @HostListener('document:visibilitychange')
+  refreshProgress(){
+    if(this.workspaceId&&!document.hidden&&!this.busy&&!this.refreshing)void this.load();
+  }
+  ngOnDestroy(){this.requestId++;window.clearInterval(this.refreshTimer);if(this.reviewImage.startsWith('blob:'))URL.revokeObjectURL(this.reviewImage)}
   private localTime(value:Date){
     const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',
       year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
@@ -104,8 +113,19 @@ export class TeamDashboardComponent implements OnChanges, OnDestroy {
   private api(p:string){return this.dashboardApi.url(this.workspaceId,p)}
   private options(){return {headers:{Authorization:`Bearer ${this.session.token}`}}}
   private message(e:unknown){if(this.week6)return demoError(e);const body=(e as HttpErrorResponse)?.error as {detail?:string;message?:string}|undefined;return body?.detail||body?.message||'Không tải được dữ liệu. Hãy thử lại.'}
-  async ngOnChanges(){if(this.workspaceId)await this.load()}
+  async ngOnChanges(){
+    window.clearInterval(this.refreshTimer);
+    this.requestId++;
+    this.memberId='';
+    this.priorityPage=0;
+    this.data=null;
+    if(!this.workspaceId)return;
+    this.refreshTimer=window.setInterval(()=>this.refreshProgress(),this.week6?2000:15000);
+    await this.load();
+  }
   async load(){
+    const request=++this.requestId;
+    this.refreshing=true;
     try{
       this.error='';
       const params=new URLSearchParams(location.search);
@@ -113,7 +133,9 @@ export class TeamDashboardComponent implements OnChanges, OnDestroy {
       const query=new URLSearchParams();
       if(this.memberId)query.set('memberId',this.memberId);
       if(checkpointId)query.set('checkpointId',checkpointId);
-      this.data=await firstValueFrom(this.dashboardApi.get<DashboardDto>(this.api('/dashboard'+(query.size?'?'+query:'')),this.options()));
+      const data=await firstValueFrom(this.dashboardApi.get<DashboardDto>(this.api('/dashboard'+(query.size?'?'+query:'')),this.options()));
+      if(request!==this.requestId)return;
+      this.data=data;
       const url=new URL(location.href);
       const linkedTask=url.searchParams.get('taskId');
       if(linkedTask&&!this.detailOpen&&!this.reviewOpen){
@@ -126,8 +148,8 @@ export class TeamDashboardComponent implements OnChanges, OnDestroy {
           await this.phase2Api.listAll<SubmissionDto>(this.api('/tasks/'+linkedTask+'/submissions'),this.options().headers):[];
         this.detailOpen=true;
       }
-    }catch(e){this.error=this.message(e)}
-    this.refreshView();
+    }catch(e){if(request===this.requestId)this.error=this.message(e)}
+    finally{if(request===this.requestId){this.refreshing=false;this.refreshView()}}
   }
   trackId(_:number, item:{id:string}){return item.id}
   get tasks():DashboardTaskDto[]{return Array.isArray(this.data?.priorityTasks)?this.data.priorityTasks:[]}

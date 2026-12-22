@@ -45,8 +45,7 @@ public class DashboardQueryService {
         if(role.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"WORKSPACE_NOT_FOUND");
         boolean lead="LEAD".equals(role.get());
         boolean demo=DemoTokenPolicy.WORKSPACE.equals(workspaceId);
-        if(memberId!=null && (demo ? ((!lead && !actor.equals(memberId)) || workspaces.memberRole(workspaceId,memberId).isEmpty())
-            : (!lead || !"MEMBER".equals(workspaces.memberRole(workspaceId,memberId).orElse(null)))) )
+        if(memberId!=null && ((!lead && (!demo || !actor.equals(memberId))) || workspaces.memberRole(workspaceId,memberId).isEmpty()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,"MEMBER_FILTER_FORBIDDEN");
         Map<String,Object> checkpoint=null;
         if(checkpointId!=null) {
@@ -70,28 +69,31 @@ public class DashboardQueryService {
             task.put("overdue",isOverdue(task,now,demo));
             task.put("canReview",lead && Boolean.TRUE.equals(task.get("canReview")));
         }
-        List<Map<String,Object>> members=(demo?dashboards.allMembers(workspaceId):dashboards.members(workspaceId)).stream().map(m->{
-            Map<String,Object> row=new LinkedHashMap<>();row.put("id",m.getId());row.put("name",m.getName());return row;
-        }).toList();
         UUID selectedCheckpoint=checkpoint==null?null:(UUID)checkpoint.get("id");
         final Map<String,Object> currentCheckpoint=checkpoint;
-        for(var member:members) {
-            UUID id=(UUID)member.get("id");
+        Instant through=checkpoint==null?now:(Instant)checkpoint.get("closesAt");
+        List<Map<String,Object>> members=new ArrayList<>();
+        for(var row:dashboards.allMembers(workspaceId,selectedCheckpoint,through)) {
+            UUID id=row.getId();
+            Map<String,Object> member=new LinkedHashMap<>();
+            members.add(member);
+            member.put("id",id);
+            member.put("name",row.getName());
             var assigned=tasks.stream().filter(t->id.equals(t.get("assigneeUserId")) && "APPROVED".equals(t.get("planStatus"))).toList();
             int late=(int)assigned.stream().filter(t->Boolean.TRUE.equals(t.get("overdue"))).count();
             long needsFix=assigned.stream().filter(t->List.of("FIX_REQUIRED","UPDATE_REQUIRED").contains(t.get("workStatus"))).count();
             long needsHelp=assigned.stream().filter(t->Boolean.TRUE.equals(t.get("hasHelp")) && !"DONE".equals(t.get("workStatus"))).count();
-            boolean caution=assigned.stream().anyMatch(t->(Boolean.TRUE.equals(t.get("hasHelp"))&&!"DONE".equals(t.get("workStatus"))) || List.of("FIX_REQUIRED","UPDATE_REQUIRED").contains(t.get("workStatus")));
-            String risk=assigned.isEmpty()?"neutral":late>=3?"red":late>0||caution?"yellow":"green";
-            int missing=selectedCheckpoint==null?0:Math.toIntExact(dashboards.missingForMember(selectedCheckpoint,id));
-            if(demo) {
-                long remaining=currentCheckpoint==null?0:assigned.stream().filter(t->!"DONE".equals(t.get("workStatus")) && withinCheckpoint(t,currentCheckpoint)).count();
-                int missed=Math.toIntExact(dashboards.consecutiveMissing(workspaceId,id));
-                long review=assigned.stream().filter(t->"SUBMITTED".equals(t.get("workStatus"))).count();
-                risk=late>=2 || missed>=2 ? "red" : remaining>0 || late>0 ? "yellow" : "green";
-                member.put("thisWeekRemaining",remaining);member.put("missedCheckpoints",missed);member.put("pendingReviewCount",review);
-            }
-            member.put("risk",risk);member.put("overdueCount",late);member.put("missingReport",missing>0);
+            long remaining=currentCheckpoint==null?0:assigned.stream()
+                .filter(t->!"DONE".equals(t.get("workStatus")) && withinCheckpoint(t,currentCheckpoint)).count();
+            long review=assigned.stream().filter(t->"SUBMITTED".equals(t.get("workStatus"))).count();
+            int missed=row.getMissedCheckpoints();
+            boolean alert=missed>=2 || late>=(demo?2:3);
+            boolean caution=late>0 || needsHelp>0 || needsFix>0 || (demo && remaining>0);
+            String risk=alert?"red":caution?"yellow":assigned.isEmpty()?"neutral":"green";
+            member.put("thisWeekRemaining",remaining);
+            member.put("missedCheckpoints",missed);
+            member.put("pendingReviewCount",review);
+            member.put("risk",risk);member.put("overdueCount",late);member.put("missingReport",row.getMissingReport());
             member.put("taskCount",assigned.size());member.put("doneCount",assigned.stream().filter(t->"DONE".equals(t.get("workStatus"))).count());
             member.put("fixCount",needsFix);member.put("helpCount",needsHelp);
         }
@@ -113,15 +115,15 @@ public class DashboardQueryService {
         Map<String,Object> progress=new LinkedHashMap<>();progress.put("done",done);progress.put("total",total);progress.put("percent",total==0?null:done*100/total);
         result.put("checkpoint",checkpoint);result.put("progress",progress);
         result.put("overdueCount",overdue);result.put("helpCount",help);result.put("pendingReviewCount",pending);result.put("missingReportCount",missingReports);
-        result.put("memberCards",lead||demo?members:List.of());result.put("priorityTasks",priority);
+        result.put("memberCards",members);result.put("priorityTasks",priority);
         if (checkpoint != null) {
             result.put("week",dashboards.weekNumber(workspaceId,(Instant)checkpoint.get("closesAt")));
         }
+        long red=members.stream().filter(m->"red".equals(m.get("risk"))).count();
+        result.put("teamHealth",red>=2?"CRITICAL":red>0||overdue>0?"SLIGHT_DELAY":"ON_TRACK");
         if(demo) {
             var state=dashboards.demoState(workspaceId).orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT,"Dữ liệu mẫu chưa sẵn sàng"));
-            long red=members.stream().filter(m->"red".equals(m.get("risk"))).count();
             result.put("totalWeeks",state.getTotalWeeks());result.put("runId",state.getRunId());
-            result.put("teamHealth",red>=2?"CRITICAL":red>0||overdue>0?"SLIGHT_DELAY":"ON_TRACK");
         }
         return result;
     }

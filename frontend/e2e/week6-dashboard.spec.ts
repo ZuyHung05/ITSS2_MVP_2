@@ -14,7 +14,16 @@ test('mỗi cửa sổ chọn một người và đọc tổng quan tuần 6', a
  await expect(lead.locator('.week6-health')).toContainText('Hơi chậm');
  await expect(lead.locator('.week6-member')).toHaveCount(5);
  await expect(member.locator('.week6-member')).toHaveCount(5);
+ for(const viewer of [lead,member,other]){
+  const hai=viewer.locator('.member.red').filter({hasText:'Hải'});
+  await expect(hai).toContainText('Trễ báo cáo');
+  await expect(hai).toContainText('Đã xong 0/2 việc');
+  await expect(hai).toHaveCSS('border-color','rgb(220, 38, 38)');
+  await expect(hai).toHaveCSS('border-width','2px');
+  await expect(viewer.locator('.member.red')).toHaveCount(1);
+ }
  await expect(lead.locator('.week6-member').filter({hasText:'Hải'})).toContainText('Bỏ lỡ 2 kỳ · Trễ 2 việc');
+ await member.screenshot({path:`../.scratch/screenshots-week6/member-${testInfo.project.name}.png`,fullPage:true});
  await lead.screenshot({path:`../.scratch/screenshots-week6/dashboard-${testInfo.project.name}.png`,fullPage:true});
  await lead.locator('.week6-member').filter({hasText:'Hải'}).click();
  await expect(lead.locator('.task-row')).toHaveCount(2);

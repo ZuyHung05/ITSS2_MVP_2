@@ -5,7 +5,7 @@
   <section *ngIf="data" class="kpi" [class.week6-health]="week6">
     <div class="progress">
       <div class="progress-line">
-        <strong>Tiến độ chung</strong>
+        <strong>Tiến độ chung<span *ngIf="!week6 && data.teamHealth" class="health-label" [ngClass]="data.teamHealth"> · {{healthLabel}}</span></strong>
         <span *ngIf="data.progress.total">{{data.progress.percent}}% · {{data.progress.done}}/{{data.progress.total}} {{week6 ? 'việc đã duyệt' : 'task DONE'}}</span>
         <span *ngIf="!data.progress.total">Chưa có việc được duyệt kế hoạch</span>
       </div>
@@ -21,8 +21,39 @@
       <div><small>{{week6 ? 'Chờ duyệt' : 'Chờ TL duyệt'}}</small><strong class="blue">{{data.pendingReviewCount}}</strong></div>
     </div>
   </section>
-  <section class="section" *ngIf="week6 && cards.length"><h2>Thành viên</h2><div class="member-grid week6-grid"><button *ngFor="let m of cards; trackBy: trackId" class="member week6-member" [disabled]="!lead" [class.selected]="memberId===m.id" [attr.aria-pressed]="memberId===m.id" [ngClass]="m.risk" (click)="choose(m)"><span class="dot"></span><strong>{{m.name}}</strong><small class="risk-label">{{riskLabel(m.risk)}}</small><span class="remaining"><b>{{m.thisWeekRemaining}}</b> Còn tuần này</span><small *ngIf="m.missedCheckpoints || m.overdueCount">Bỏ lỡ {{m.missedCheckpoints || 0}} kỳ · Trễ {{m.overdueCount}} việc</small><small *ngIf="m.pendingReviewCount">Chờ duyệt {{m.pendingReviewCount}}</small></button></div></section>
-  <section class="section" *ngIf="!week6&&lead&&cards.length"><h2>Thành viên <small>Chọn thẻ để xem toàn bộ task</small></h2><div class="member-grid"><button *ngFor="let m of cards; trackBy: trackId" class="member" [class.selected]="memberId===m.id" [attr.aria-pressed]="memberId===m.id" [ngClass]="m.risk" (click)="choose(m)"><span class="dot"></span><strong>{{m.name}}</strong><small>{{m.doneCount}}/{{m.taskCount}} DONE · {{m.overdueCount}} quá hạn<span *ngIf="m.fixCount"> · {{m.fixCount}} cần sửa</span><span *ngIf="m.helpCount"> · {{m.helpCount}} cần hỗ trợ</span></small><em *ngIf="m.missingReport">Thiếu báo cáo</em></button></div></section>
+  <section class="section" *ngIf="cards.length">
+    <h2>Thành viên <small *ngIf="lead && !week6">Chọn thẻ để lọc công việc</small></h2>
+    <div class="member-grid" [class.week6-grid]="cards.length===5">
+      <ng-container *ngFor="let m of cards; trackBy: trackId">
+        <ng-template #progressCard>
+          <span class="dot" aria-hidden="true"></span>
+          <strong>{{m.name}}</strong>
+          <small class="risk-label">{{riskLabel(m)}}</small>
+          <span class="remaining" *ngIf="week6 || data?.checkpoint"><b>{{m.thisWeekRemaining}}</b> Còn tuần này</span>
+          <small *ngIf="m.taskCount">Đã xong {{m.doneCount}}/{{m.taskCount}} việc</small>
+          <small class="delays" *ngIf="m.missedCheckpoints || m.overdueCount">
+            <ng-container *ngIf="m.missedCheckpoints">Bỏ lỡ {{m.missedCheckpoints}} kỳ</ng-container>
+            <ng-container *ngIf="m.missedCheckpoints && m.overdueCount"> · </ng-container>
+            <ng-container *ngIf="m.overdueCount">Trễ {{m.overdueCount}} việc</ng-container>
+          </small>
+          <em *ngIf="m.missingReport && !m.missedCheckpoints">Thiếu báo cáo</em>
+          <small *ngIf="m.pendingReviewCount">Chờ duyệt {{m.pendingReviewCount}}</small>
+          <small *ngIf="m.fixCount">{{m.fixCount}} việc cần sửa</small>
+          <small *ngIf="m.helpCount">{{m.helpCount}} việc cần hỗ trợ</small>
+        </ng-template>
+        @if (lead) {
+          <button type="button" class="member" [class.week6-member]="week6" [ngClass]="m.risk"
+                  [class.selected]="memberId===m.id" [attr.aria-pressed]="memberId===m.id" (click)="choose(m)">
+            <ng-container *ngTemplateOutlet="progressCard"></ng-container>
+          </button>
+        } @else {
+          <article class="member" [class.week6-member]="week6" [ngClass]="m.risk">
+            <ng-container *ngTemplateOutlet="progressCard"></ng-container>
+          </article>
+        }
+      </ng-container>
+    </div>
+  </section>
   <section class="task-panel" *ngIf="data">
     <div class="task-heading">
       <div>

@@ -36,7 +36,7 @@ Trước khi áp dụng, sao lưu database, xác nhận checksum V14 của đíc
 
 Dùng ba tab riêng cho Lan, Minh và Nam. Nếu muốn bắt đầu lại, người có quyền chọn **Đặt lại bản mẫu** một lần trước khi vào nhanh. Thao tác này xóa lượt diễn tập hiện tại của nhóm mẫu và làm hết hiệu lực các phiên mẫu cũ. Không đặt lại giữa các cảnh. Bản mẫu không cần Slack.
 
-1. **Lan** mở Tổng quan. Chỉ tuần 6/10, năm người, tiến độ 60% (6/10 việc), tình trạng Hơi chậm, Hải màu đỏ bỏ lỡ 2 kỳ và Lan còn 1 việc. Hai việc trễ của Hải thuộc các kỳ trước.
+1. **Lan** mở Tổng quan. Cả năm người đều xem được tiến độ chung và thẻ của từng người. Chỉ tuần 6/10, tiến độ 60% (6/10 việc), trạng thái **Hơi chậm**, thẻ Hải viền đỏ **Trễ báo cáo** do bỏ lỡ hai kỳ liên tiếp và Lan còn 1 việc. Hai việc trễ của Hải thuộc các kỳ trước. Trưởng nhóm có thể bấm thẻ để lọc danh sách việc.
 2. **Lan** vào Việc của tôi, mở **Hoàn thiện màn hình báo cáo**, chọn ảnh PNG/JPEG rồi bấm **Nộp kết quả**. Khi chờ duyệt, số việc còn lại vẫn là 1.
 3. **Minh** mở chuông thông báo và chọn kết quả mang đúng tên việc, hoặc bấm **Duyệt kết quả** trên Tổng quan. Kiểm tra ảnh và bấm **Duyệt đạt**. Quay lại Tổng quan của Lan để chỉ 0 việc còn lại, tiến độ nhóm 70%.
 4. **Nam** mở **Hoàn thiện trang báo cáo**, chọn **Cần giúp đỡ** rồi **Xác nhận**. Mở **Khu hỗ trợ** để giới thiệu bài vừa đăng. **Minh** chọn thẻ Hải trên Tổng quan, bấm **Đưa lên khu hỗ trợ** ở việc **Cập nhật tài liệu hướng dẫn** và xác nhận **Đăng hỗ trợ**.
